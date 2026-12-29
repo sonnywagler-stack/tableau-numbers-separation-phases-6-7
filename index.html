@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.classList.add('js')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>suivis heure</title>
+<meta name="claude:search" content="Suivi d'heures de travail pour la convention HCR (hôtels, cafés, restaurants) : pointage d'arrivée et de départ, repas et pauses comptés automatiquement, paliers d'heures supplémentaires, semaines, mois et comparaison avec la fiche de paie. Interface sombre couleur encre avec un seul accent vermillon, boutons en pilule et défilement fluide : en faisant défiler, la courbe de la semaine se dessine jour après jour pendant qu'un compteur monte jusqu'au total d'heures. Aussi calendrier, statistiques, preuves en photo et assistant, avec un mode clair. Ressemble à une appli de feuille de temps ou de pointeuse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@700;800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="js/lenis.min.js" defer></script>
+</head>
+<body>
+<header class="strip">
+  <div class="wrap bar">
+    <a class="brand" href="#apercu"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="var(--cob)"/><path d="M16 8v8.5l5.5 3.5" fill="none" stroke="var(--onCob)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Aurora <span>Suivi d'heures HCR</span></a>
+    <div class="row"><span id="clock" class="hud" aria-hidden="true"></span><span id="sync" class="sync"><i></i><span>Chargement…</span></span><button id="cmdBtn" class="kbd" type="button" aria-label="Rechercher ou lancer une action"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="lbl">Rechercher</span><kbd id="cmdKey">Ctrl K</kbd></button><button id="photoBtn" class="kbd" type="button" aria-label="Ajouter une photo : planning, pointage ou fiche de paie"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl">Photo</span></button><button id="newDay" class="btn light" type="button">Saisir une journée</button></div>
+  </div>
+</header>
+<div class="tabsbar">
+  <nav class="wrap tabs scroll" id="tabs" aria-label="Sections">
+    <a href="#apercu">Aperçu</a><a href="#jours">Journées</a><a href="#calendrier">Calendrier</a><a href="#semaines">Semaines</a><a href="#mois">Mois</a><a href="#analyse">Analyse</a><a href="#preuves">Preuves</a><a href="#assistant">Assistant</a><a href="#reglages">Réglages</a><a class="ext" data-sheet href="#reglages" target="_blank" rel="noopener">Google Sheet <span aria-hidden="true">↗</span></a>
+  </nav>
+</div>
+
+<main id="view" class="wrap" tabindex="-1"><p class="mut">Chargement de tes heures…</p></main>
+
+<nav id="bnav" class="bnav" aria-label="Navigation rapide">
+  <a href="#apercu"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Aperçu</span></a>
+  <a href="#jours"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Journées</span></a>
+  <a href="#calendrier"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Calendrier</span></a>
+  <a href="#mois"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Mois</span></a>
+  <a data-sheet href="#reglages" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></svg><span>Sheet</span></a>
+  <button type="button" data-act="more"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Plus</span></button>
+  <i class="bink" aria-hidden="true"></i>
+</nav>
+
+<div id="punch" class="punch hide" role="region" aria-label="Pointage">
+  <i class="prog" id="punchProg" aria-hidden="true"></i>
+  <span class="live" id="punchLive" aria-hidden="true"></span>
+  <button class="txt" type="button" data-act="openPunchDay"><small id="punchSub">Aujourd'hui</small><b id="punchMain">Pas encore pointé</b></button>
+  <button id="punchBtn" class="btn pri" type="button" data-act="punch">J'arrive</button>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" class="dlg" id="dlgForm">
+  <header><h2 id="dlgTitle">Journée</h2><button class="btn icon" value="cancel" aria-label="Fermer" formnovalidate><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="content" id="dlgBody"></div>
+  <footer id="dlgFoot"></footer>
+</form></dialog>
+
+<dialog id="cmd" class="cmd" aria-label="Rechercher ou lancer une action"><div class="cmdin"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="cmdQ" type="text" placeholder="Aller à, saisir, exporter, chercher une journée…" autocomplete="off" aria-label="Rechercher"></div><div class="cmdlist" id="cmdList" role="listbox"></div></dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastAct" type="button" hidden>Annuler</button></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
