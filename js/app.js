@@ -17,7 +17,7 @@ const I = {
   left: '<path d="M15 18l-6-6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', bank: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', bank: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
 }
 const icon = (k) => `<svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`
 
@@ -771,13 +771,13 @@ function vPreuves() {
       </div>
       <label class="f" for="pr-desc" style="margin-top:10px">Ce que ça montre<textarea class="x in" id="pr-desc" rows="3" placeholder="Fiche signée : 9h00-17h00, pause 12h-13h"></textarea></label>
       <label class="f" for="pr-file" style="margin-top:10px">Nom du fichier ou de la photo<span class="in"><input id="pr-file" placeholder="IMG_2301"></span></label>
-      <label class="f" for="pr-photo" style="margin-top:10px">Photo (facultatif)<input id="pr-photo" type="file" accept="image/*" class="x"></label>
+      <label class="f" for="pr-photo" style="margin-top:10px">Photo ou PDF (facultatif)<input id="pr-photo" type="file" accept="image/*,application/pdf,.pdf" class="x"></label>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-act="addProof">${icon('plus')}Ajouter</button></div>
     </div>
     <div class="list">${list.length ? list.map((p) => `<div class="panel">
       <div class="row between"><b>${esc(p.type)}</b><span class="sm mut tnum">${esc(p.date ? L.fmtDateLong(p.date) : '')}</span></div>
       ${p.desc ? `<p style="margin-top:8px">${esc(p.desc)}</p>` : ''}${p.fichier ? `<p class="xs mut" style="margin-top:4px">Fichier : ${esc(p.fichier)}</p>` : ''}
-      ${p.photo ? `<span class="pframe"><img class="photo" src="${esc(photoUrl(p.photo))}" alt="Photo de la preuve" loading="lazy"></span>` : ''}
+      ${p.photo ? (/pdf/i.test(p.photoType || '') ? `<p style="margin-top:10px"><button type="button" class="btn" data-act="viewPdf" data-src="${esc(photoUrl(p.photo))}" data-name="${esc(p.fichier || p.type)}">${icon('doc')}Voir le PDF</button></p>` : `<span class="pframe"><img class="photo" src="${esc(photoUrl(p.photo))}" alt="Photo de la preuve" loading="lazy"></span>`) : ''}
       <div class="row" style="margin-top:10px"><button class="btn danger" data-act="delProof" data-key="${esc(p.id)}">${icon('trash')}Supprimer</button></div></div>`).join('') : '<div class="empty">Aucune preuve pour l’instant.</div>'}</div>
   </section>`
 }
@@ -999,6 +999,45 @@ async function copyPrevWeek() {
   } catch (x) { toast(failMsg(x)) }
 }
 
+// ---------------------------------------------------------------- PDF → images (pdf.js, chargé seulement quand il faut)
+const isPdf = (f) => !!f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))
+const okFile = (f) => !!f && (f.type.startsWith('image/') || isPdf(f))
+let pdfLib = null
+async function loadPdf() {
+  if (pdfLib) return pdfLib
+  await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = new URL('./vendor/pdf.min.js', import.meta.url).href; sc.onload = ok; sc.onerror = () => ko(new Error('pdf')); document.head.append(sc) })
+  const lib = window.pdfjsLib; if (!lib) throw new Error('pdf')
+  lib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.js', import.meta.url).href
+  return (pdfLib = lib)
+}
+async function pdfToImages(f, max = 3) {
+  const lib = await loadPdf()
+  const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise
+  const out = []
+  try {
+    for (let i = 1; i <= Math.min(doc.numPages, max); i++) {
+      const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 })
+      const vp = pg.getViewport({ scale: Math.min(3, 2200 / Math.max(v1.width, v1.height)) })
+      const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height)
+      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height)
+      await pg.render({ canvasContext: ctx, viewport: vp }).promise
+      out.push(await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9)))
+    }
+  } finally { doc.destroy() }
+  return out
+}
+const imagesOf = async (f) => (isPdf(f) ? pdfToImages(f) : [f])
+async function showPreview(f, img, note) {
+  if (!f || !img) return
+  img.hidden = true
+  if (note) note.textContent = ''
+  try {
+    const src = isPdf(f) ? (await pdfToImages(f, 1))[0] : f
+    img.src = URL.createObjectURL(src); img.hidden = false
+    if (note && isPdf(f)) note.textContent = `PDF : ${f.name}`
+  } catch { if (note) note.textContent = `Je n'arrive pas à ouvrir ce PDF (${f.name}). Essaie une capture d'écran.` }
+}
+
 // ---------------------------------------------------------------- photo du planning → horaires
 async function photoCapable() {
   const s = await cap('sample'); if (!s) return null
@@ -1009,14 +1048,14 @@ async function openImport() {
   let name = ''; try { name = localStorage.getItem('aurora-prenom-planning') || '' } catch { /* rien */ }
   imRows = null; payRead = null
   openDialog('Ajouter une photo', `
-    <p class="mut sm">Planning, capture Skello, feuille de pointage ou fiche de paie : envoie la photo, Claude reconnaît ce que c'est et remplit tout seul. Tu vérifies, puis tu enregistres. Tu peux aussi coller une capture (Ctrl V) ou la glisser ici.</p>
+    <p class="mut sm">Planning, capture Skello, feuille de pointage ou fiche de paie : envoie la photo ou le PDF, Claude reconnaît ce que c'est et remplit tout seul. Tu vérifies, puis tu enregistres. Tu peux aussi coller une capture (Ctrl V) ou la glisser ici.</p>
     ${field('im-name', 'Ton prénom sur le planning (si plusieurs personnes)', name, '', 'inputmode="text" placeholder="Prénom"')}
-    <label class="f drop" for="im-file" id="im-drop">Photo<input id="im-file" type="file" accept="image/*" class="x"></label>
-    <img id="im-prev" class="photo" alt="" hidden>
+    <label class="f drop" for="im-file" id="im-drop">Photo ou PDF<input id="im-file" type="file" accept="image/*,application/pdf,.pdf" class="x"></label>
+    <p id="im-note" class="xs mut"></p><img id="im-prev" class="photo" alt="" hidden>
     <div id="im-out"></div>`, '<button type="button" class="btn pri" data-act="imRead" style="flex:1">Lire la photo</button><button class="btn" value="cancel">Fermer</button>')
-  const inp = $('#im-file'), prev = () => { const f = inp.files?.[0]; const img = $('#im-prev'); if (f) { img.src = URL.createObjectURL(f); img.hidden = false; $('#im-out').innerHTML = '' } }
+  const inp = $('#im-file'), prev = () => { const f = inp.files?.[0]; if (f) { $('#im-out').innerHTML = ''; showPreview(f, $('#im-prev'), $('#im-note')) } }
   inp.addEventListener('change', prev)
-  const take = (f) => { if (!f || !f.type.startsWith('image/')) return; const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; prev() }
+  const take = (f) => { if (!okFile(f)) return; const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; prev() }
   const zone = $('#dlgBody')
   zone.addEventListener('dragover', (e) => { e.preventDefault(); $('#im-drop').classList.add('on') })
   zone.addEventListener('dragleave', () => $('#im-drop').classList.remove('on'))
@@ -1025,27 +1064,27 @@ async function openImport() {
 }
 document.addEventListener('paste', (e) => {
   const inp = $('#im-file'); if (!dlg.open || !inp) return
-  const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (!f) return
+  const f = [...(e.clipboardData?.files || [])].find(okFile); if (!f) return
   e.preventDefault(); const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.dispatchEvent(new Event('change'))
 })
 let imRows = null, imKind = 'planning'
 async function readPlanning() {
   const f = $('#im-file')?.files?.[0], out = $('#im-out')
-  if (!f) { out.innerHTML = '<p class="sm" style="color:var(--bad)">Choisis d’abord une photo.</p>'; return }
+  if (!f) { out.innerHTML = '<p class="sm" style="color:var(--bad)">Choisis d’abord une photo ou un PDF.</p>'; return }
   const s = await photoCapable(); if (!s) { out.innerHTML = '<p class="sm" style="color:var(--bad)">La lecture de photo marche seulement depuis claude.ai, connecté.</p>'; return }
   const name = $('#im-name').value.trim(); try { localStorage.setItem('aurora-prenom-planning', name) } catch { /* rien */ }
-  out.innerHTML = '<p class="sm mut"><span class="pulse"></span>Claude lit la photo…</p>'
+  out.innerHTML = `<p class="sm mut"><span class="pulse"></span>Claude lit ${isPdf(f) ? 'le PDF' : 'la photo'}…</p>`
   dlgCtl = new AbortController()
   try {
     const res = await s.json(`Tu aides une personne qui travaille en restauration ou dans les loisirs (convention HCR) à tenir son suivi d'heures. Nous sommes le ${L.todayIso()} (semaine du lundi ${L.mondayOf(L.todayIso())}). Si l'année n'est pas écrite, prends l'année la plus proche de cette date.
-Regarde l'image et dis d'abord ce que c'est :
+Regarde l'image (ou les pages, s'il y en a plusieurs) et dis d'abord ce que c'est :
 - "planning" : un planning de travail à venir ou une capture de l'application Skello (horaires PRÉVUS) ;
 - "pointage" : des heures réellement faites (badgeuse, feuille d'émargement, relevé de pointage, note manuscrite d'heures faites) ;
 - "fiche_de_paie" : une fiche de paie française ;
 - "autre" : autre chose.
 Pour "planning" et "pointage" : trouve les horaires de ${name ? `la personne qui s'appelle « ${name} »` : "la personne (s'il y a plusieurs personnes, prends la ligne la plus visible)"}. Ignore les jours de repos. Un service qui finit après minuit garde la date du jour où il commence.
 Pour "fiche_de_paie" : lis la période et, en montants BRUTS (colonne gain ou à payer), la somme des heures supplémentaires ou complémentaires (toutes majorations) et leur nombre d'heures, les repas (indemnité de repas ou avantage en nature nourriture ajouté au brut, pas la retenue), et le salaire brut.
-Réponds uniquement en JSON : {"type":"planning"|"pointage"|"fiche_de_paie"|"autre","resume":"une phrase","jours":[{"date":"AAAA-MM-JJ","arrivee":"14h00","depart":"23h00"}],"mois":"AAAA-MM" ou null,"heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. Mets [] ou null pour ce qui ne s'applique pas.`, { images: [f], signal: dlgCtl.signal, cache: false })
+Réponds uniquement en JSON : {"type":"planning"|"pointage"|"fiche_de_paie"|"autre","resume":"une phrase","jours":[{"date":"AAAA-MM-JJ","arrivee":"14h00","depart":"23h00"}],"mois":"AAAA-MM" ou null,"heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. Mets [] ou null pour ce qui ne s'applique pas.`, { images: await imagesOf(f), signal: dlgCtl.signal, cache: false })
     if (!res || typeof res !== 'object') throw { code: 'invalid_json' }
     imKind = ['planning', 'pointage', 'fiche_de_paie'].includes(res.type) ? res.type : 'autre'
     const resume = typeof res.resume === 'string' ? res.resume.slice(0, 200) : ''
@@ -1085,25 +1124,25 @@ let payRead = null
 async function openPayslip() {
   payRead = null
   openDialog('Lire ma fiche de paie', `
-    <p class="mut sm">Prends ta fiche de paie en photo, bien à plat. Claude lit les heures sup et les repas payés, puis les compare à ce que tu as pointé.</p>
-    <label class="f" for="pay-file">Photo de la fiche de paie<input id="pay-file" type="file" accept="image/*" class="x"></label>
-    <img id="pay-prev" class="photo" alt="" hidden><div id="pay-out"></div>`, '<button type="button" class="btn pri" data-act="payRead" style="flex:1">Lire la fiche</button><button class="btn" value="cancel">Fermer</button>')
-  $('#pay-file').addEventListener('change', (ev) => { const f = ev.target.files?.[0]; const img = $('#pay-prev'); if (f) { img.src = URL.createObjectURL(f); img.hidden = false } })
+    <p class="mut sm">Envoie ta fiche de paie en PDF, ou prends-la en photo bien à plat. Claude lit les heures sup et les repas payés, puis les compare à ce que tu as pointé.</p>
+    <label class="f" for="pay-file">Fiche de paie (PDF ou photo)<input id="pay-file" type="file" accept="image/*,application/pdf,.pdf" class="x"></label>
+    <p id="pay-note" class="xs mut"></p><img id="pay-prev" class="photo" alt="" hidden><div id="pay-out"></div>`, '<button type="button" class="btn pri" data-act="payRead" style="flex:1">Lire la fiche</button><button class="btn" value="cancel">Fermer</button>')
+  $('#pay-file').addEventListener('change', (ev) => { const f = ev.target.files?.[0]; if (f) { $('#pay-out').innerHTML = ''; showPreview(f, $('#pay-prev'), $('#pay-note')) } })
   if (!(await photoCapable())) $('#pay-out').innerHTML = '<p class="sm" style="color:var(--bad)">La lecture de photo marche seulement depuis claude.ai, connecté.</p>'
 }
 async function readPayslip() {
   const f = $('#pay-file')?.files?.[0], out = $('#pay-out')
-  if (!f) { out.innerHTML = '<p class="sm" style="color:var(--bad)">Choisis d’abord une photo.</p>'; return }
+  if (!f) { out.innerHTML = '<p class="sm" style="color:var(--bad)">Choisis d’abord une photo ou un PDF.</p>'; return }
   const s = await photoCapable(); if (!s) { out.innerHTML = '<p class="sm" style="color:var(--bad)">La lecture de photo marche seulement depuis claude.ai, connecté.</p>'; return }
   out.innerHTML = '<p class="sm mut">Lecture en cours…</p>'
   dlgCtl = new AbortController()
   try {
-    const r = await s.json(`Cette image est une fiche de paie française (convention HCR : hôtels, cafés, restaurants). Nous sommes le ${L.todayIso()}.
+    const r = await s.json(`Cette image (une ou plusieurs pages) est une fiche de paie française (convention HCR : hôtels, cafés, restaurants). Nous sommes le ${L.todayIso()}.
 Lis la période de paie et les lignes suivantes, en montants BRUTS (colonne « gain » ou « à payer ») :
 - heures supplémentaires ou complémentaires (toutes majorations confondues : 10 %, 20 %, 25 %, 50 %…), somme des montants et somme des heures ;
 - repas : indemnité de repas ou avantage en nature nourriture (montant ajouté au brut, pas la retenue) ;
 - salaire brut total.
-Réponds uniquement en JSON : {"mois":"AAAA-MM","heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. Dans "lignes", recopie seulement les lignes d'heures sup et de repas utilisées. Mets null si une valeur n'est pas lisible.`, { images: [f], signal: dlgCtl.signal, cache: false })
+Réponds uniquement en JSON : {"mois":"AAAA-MM","heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. Dans "lignes", recopie seulement les lignes d'heures sup et de repas utilisées. Mets null si une valeur n'est pas lisible.`, { images: await imagesOf(f), signal: dlgCtl.signal, cache: false })
     if (!r || typeof r !== 'object') throw { code: 'invalid_json' }
     payRead = { mois: /^\d{4}-\d{2}$/.test(String(r.mois)) ? r.mois : (C.months.filter((m) => m.heures > 0).at(-1)?.key || L.todayIso().slice(0, 7)), hs: num(r.heures_sup_brut), hsN: num(r.heures_sup_nombre), repas: num(r.repas_brut), lignes: Array.isArray(r.lignes) ? r.lignes.filter((l) => l && typeof l.libelle === 'string').slice(0, 20) : [] }
     renderPayResult()
@@ -1531,15 +1570,23 @@ document.addEventListener('click', (ev) => {
     },
     toMonth: () => { const el = $(`#mp-${d.key}`); if (!el) return; if (lenis) lenis.scrollTo(el, { offset: -90, duration: 1.2 }); else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash') },
     recap: () => { const m = C.months.find((x) => x.key === d.key); if (m) copyText(L.monthRecap(m, P), 'Récapitulatif copié') },
+    viewPdf: async () => {
+      openDialog(d.name || 'PDF', '<p class="sm mut" id="pdfv"><span class="pulse"></span>Ouverture du PDF…</p>', '<button class="btn" value="cancel">Fermer</button>')
+      try {
+        const blob = await (await fetch(d.src)).blob()
+        const pages = await pdfToImages(new File([blob], 'preuve.pdf', { type: 'application/pdf' }), 6)
+        $('#dlgBody').innerHTML = pages.map((b, i) => `<img class="photo" style="margin-top:${i ? 10 : 0}px;background:#fff" src="${URL.createObjectURL(b)}" alt="Page ${i + 1}">`).join('')
+      } catch { const el = $('#pdfv'); if (el) el.textContent = "Je n'arrive pas à ouvrir ce PDF ici." }
+    },
     addProof: async () => {
       const date = $('#pr-date').value, type = $('#pr-type').value, desc = $('#pr-desc').value.trim(), fichier = $('#pr-file').value.trim(), file = $('#pr-photo').files?.[0]
-      if (!desc && !fichier && !file) { toast('Décris la preuve ou ajoute une photo'); return }
+      if (!desc && !fichier && !file) { toast('Décris la preuve ou ajoute une photo ou un PDF'); return }
       t.disabled = true
       try {
         let photo = '', photoType = ''
         if (file) {
           const assets = await cap('assets')
-          if (!assets) { toast("L'envoi de photos marche seulement depuis claude.ai, pour la propriétaire du site."); t.disabled = false; return }
+          if (!assets) { toast("L'envoi de fichiers marche seulement depuis claude.ai, pour la personne qui a créé le site."); t.disabled = false; return }
           const up = await assets.upload(file); photo = up.id; photoType = up.contentType || file.type
         }
         const id = `p${date.replace(/-/g, '')}${Date.now().toString(36).slice(-4)}`
