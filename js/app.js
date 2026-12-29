@@ -17,7 +17,7 @@ const I = {
   left: '<path d="M15 18l-6-6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', bank: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
 }
 const icon = (k) => `<svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`
 
@@ -436,10 +436,11 @@ function vApercu() {
         <div class="row" style="margin-top:16px"><button class="btn pri" data-act="punch" type="button">${icon('clock')}${ps.state === 'idle' ? "Pointer l'arrivée" : ps.state === 'on' ? 'Pointer le départ' : 'Modifier la journée'}</button><button class="btn" data-act="day" data-date="${ps.date}" type="button">Saisir à la main</button></div>
       </div>
       ${forecastPanel(true)}
+      ${cptPanel(false)}
       <div class="panel">
         <p class="label">Ce que la semaine rapporte (brut)</p>
         <div class="money">
-          <div class="zone"><p class="xs mut">Heures sup</p><p class="val">${esc(fmtEur(w.brut))}</p><p class="xs mut">${esc(fmtHM(w.hs))}</p></div>
+          <div class="zone"><p class="xs mut">Heures sup${w.inCpt ? ' payées' : ''}</p><p class="val">${esc(fmtEur(w.brut))}</p><p class="xs mut">${w.inCpt && w.hs > 0 ? `${esc(fmtHM(w.hs))} → compteur` : esc(fmtHM(w.hs))}</p></div>
           <div class="zone"><p class="xs mut">Repas</p><p class="val">${esc(fmtEur(w.repasBrut))}</p><p class="xs mut">${w.repas} repas</p></div>
           <div class="zone"><p class="xs mut">Total brut</p><p class="val">${esc(fmtEur(w.totalBrut))}</p><p class="xs mut">≈ ${esc(fmtEur(w.totalNet))} net</p></div>
           <div class="zone"><p class="xs mut">${prefs.tips ? 'Pourboires' : 'Heures de nuit'}</p><p class="val">${prefs.tips ? esc(fmtEur(w.tips)) : esc(fmtHM(w.nuit))}</p><p class="xs mut">${w.jours} jour(s) travaillé(s)</p></div>
@@ -486,13 +487,28 @@ function seniority(iso) {
   const y = Math.floor(m / 12), r = m % 12
   return [y ? `${y} an${y > 1 ? 's' : ''}` : '', r ? `${r} mois` : '', !y && !r ? "moins d'un mois" : ''].filter(Boolean).join(' et ') + (y < 1 ? " · jours fériés HCR à partir d'1 an" : '')
 }
+function cptPanel(full) {
+  const k = C.cpt; if (!k) return ''
+  const deb = `${+k.debut.slice(8, 10) === 1 ? '1er' : +k.debut.slice(8, 10)} ${L.MONTHS[+k.debut.slice(5, 7) - 1]}`
+  const over = k.solde >= k.seuil
+  const months = C.months.filter((m) => m.cptSolde != null && (m.cptIn > 0 || m.cptPaid > 0 || m.cptOut > 0))
+  const top = Math.max(k.seuil * 1.25, k.solde)
+  return `<div class="panel cpt" id="cpt"><div class="row between"><p class="label">${icon('bank')} Compteur d'heures sup</p><span class="tag">depuis le ${esc(deb)}</span></div>
+    <p class="mid" style="margin-top:8px">${esc(fmtHM(k.solde))}<span class="sm mut" style="font-family:var(--body);font-weight:500"> / ${esc(fmtN(k.seuil))} h</span></p>
+    <div class="cbar" role="img" aria-label="${esc(fmtHM(k.solde))} sur ${esc(fmtN(k.seuil))} h"><i style="width:${(Math.min(k.solde, top) / top) * 100}%"></i><b style="left:${(k.seuil / top) * 100}%"><span>${esc(fmtN(k.seuil))} h · paiement</span></b></div>
+    <p class="sm" style="margin-top:10px">${over ? `<b>Le seuil est atteint</b> : ${k.mode === 'tout' ? 'tout le compteur est payé' : `ce qui dépasse ${esc(fmtN(k.seuil))} h est payé`} sur la fiche du mois.` : `Encore <b>${esc(fmtHM(k.reste))}</b> d'heures sup avant le premier paiement.`} ${k.mode === 'tout' ? `Quand il dépasse ${esc(fmtN(k.seuil))} h, tout le compteur est payé et il repart de 0.` : `Au-delà de ${esc(fmtN(k.seuil))} h, seules les heures en plus sont payées.`}</p>
+    <p class="xs mut" style="margin-top:6px">Valeur des heures en attente : <b style="color:var(--ink)">${esc(fmtEur(k.valeur))}</b> brut (majorations comprises)${k.totalPaid > 0 ? ` · déjà payé : ${esc(fmtHM(k.totalPaid))}` : ''}${k.totalOut > 0 ? ` · retiré en récupération : ${esc(fmtHM(k.totalOut))}` : ''}</p>
+    ${full && months.length ? `<div class="kv" style="margin-top:12px">${months.map((m) => `<div class="zone"><p class="xs mut" style="text-transform:capitalize">${esc(L.monthLabel(m.key))}</p><p class="val">+${esc(fmtHM(m.cptIn))}</p><p class="xs mut">${m.cptPaid > 0 ? `${esc(fmtHM(m.cptPaid))} payées · ` : ''}${m.cptOut > 0 ? `−${esc(fmtHM(m.cptOut))} récup · ` : ''}solde ${esc(fmtHM(m.cptSolde))}</p></div>`).join('')}</div>` : ''}
+    ${full ? `<p class="xs mut" style="margin-top:8px">Les heures sup d'avant le ${esc(deb)} ont été payées : elles ne comptent pas. Tu peux changer le seuil et la règle dans Réglages.</p>` : ''}
+  </div>`
+}
 function forecastPanel(compact) {
   const f = L.forecastMonth(C, CP, curMonthKey(), P); if (!f) return ''
   const fer = f.m.feries
   return `<div class="panel" id="forecast"><div class="row between"><p class="label">Paie prévue · ${esc(L.monthLabel(f.key))}</p><span class="tag t0">estimation</span></div>
     <p class="mid" style="margin-top:8px">${esc(fmtEur(f.brut))}<span class="sm mut" style="font-family:var(--body);font-weight:500"> brut</span></p>
     <p class="sm" style="margin-top:4px">≈ <b>${esc(fmtEur(f.net))}</b> net</p>
-    <div class="kv" style="margin-top:12px">${[['Salaire de base', fmtEur(f.baseBrut)], ['Heures sup', `${fmtEur(f.m.hsBrut)} · ${fmtHM(f.m.hs)}`], ['Repas', `${fmtEur(f.m.repasBrut)} · ${f.m.repas}`], ...(f.m.ferieBrut ? [['1er mai', fmtEur(f.m.ferieBrut)]] : [])].map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val sm">${esc(v)}</p></div>`).join('')}</div>
+    <div class="kv" style="margin-top:12px">${[['Salaire de base', fmtEur(f.baseBrut)], ['Heures sup', f.m.cptSolde != null ? `${fmtEur(f.m.hsBrut)} · ${f.m.cptPaid > 0 ? `${fmtHM(f.m.cptPaid)} payées` : `${fmtHM(f.m.hs)} au compteur`}` : `${fmtEur(f.m.hsBrut)} · ${fmtHM(f.m.hs)}`], ['Repas', `${fmtEur(f.m.repasBrut)} · ${f.m.repas}`], ...(f.m.ferieBrut ? [['1er mai', fmtEur(f.m.ferieBrut)]] : [])].map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val sm">${esc(v)}</p></div>`).join('')}</div>
     <p class="xs mut" style="margin-top:10px">${esc(fmtHM(f.real?.heures || 0))} déjà faites${f.restantH > 0.01 ? ` + ${esc(fmtHM(f.restantH))} prévues au planning` : ''} · ${esc(fmtHM(f.m.heures))} sur le mois.${f.sansPlan.length ? ` Rien de saisi pour ${f.sansPlan.length > 1 ? 'les semaines du' : 'la semaine du'} ${f.sansPlan.map(L.fmtDate).join(', ')} : ajoute tes heures ou ton planning pour une estimation juste.` : ''}</p>
     ${fer.length ? `<div class="list" style="margin-top:10px">${fer.map((d) => `<p class="xs">${mkFer(d.ferie)} ${esc(d.ferieInfo)}</p>`).join('')}</div>` : ''}
     ${compact ? '' : `<p class="xs mut" style="margin-top:8px">Base ${esc(fmtN(P.base))} h × 52 / 12 au taux de ${esc(fmtEur(P.taux))}. Le net dépend de tes cotisations exactes : compare avec ta fiche.</p>`}
@@ -636,7 +652,7 @@ function vCalendrier() {
       const k = [x.repas ? 'repas' : '', x.nuit ? 'nuit' : '', x.alerts.length ? 'alerte' : '', x.ferie ? 'ferie' : ''].filter(Boolean).join(' ')
       return `<button class="cell ${inM ? '' : 'out'} ${d === L.todayIso() ? 'now' : ''} ${x.ferie ? 'isFer' : ''} ${x.alerts.length ? 'isBad' : ''}" data-act="day" data-date="${d}" data-k="${k}" style="--d:${(ui.calDir || 0) < 0 ? 6 - (i % 7) + Math.floor(i / 7) : (i % 7) + Math.floor(i / 7)};--g:${g.toFixed(3)};${a ? `background:color-mix(in oklab,var(--cob) ${Math.round(a * 100)}%,var(--bg2))` : ''}" aria-label="${esc(L.fmtDateLong(d))}${x.worked ? ` : ${esc(fmtHM(x.heures))}` : ''}${x.repas ? `, ${x.repas} repas` : ''}${x.nuit ? `, ${esc(fmtHM(x.nuit))} de nuit` : ''}${x.alerts.length ? `, alerte : ${esc(x.alerts.join(', '))}` : ''}${x.ferie ? `, férié : ${esc(x.ferie)}` : ''}">
         <span class="n">${+d.slice(8)}${x.ferie ? `<span class="mk mk-fer" title="Jour férié : ${esc(x.ferie)}">${icon('star')}<b>${esc(x.ferie)}</b></span>` : ''}</span>
-        <span class="h2">${x.worked ? esc(fmtHM(x.heures).replace(' h ', 'h')) : x.plan ? `<span class="mut">${esc(fmtHM(x.plan.heures).replace(' h ', 'h'))}</span>` : x.off ? '<span class="mut xs">repos</span>' : ''}</span>
+        <span class="h2">${x.worked ? esc(fmtHM(x.heures).replace(' h ', 'h')) : x.plan ? `<span class="mut">${esc(fmtHM(x.plan.heures).replace(' h ', 'h'))}</span>` : x.off ? `<span class="mut xs ${x.entry.type === 'Récupération' ? 'recup' : ''}">${esc(({ 'Récupération': 'récup', 'Congé payé': 'congé', 'Férié chômé': 'férié' })[x.entry.type] || (x.entry.type || 'repos').toLowerCase())}</span>` : ''}</span>
         <span class="ds">${x.repas ? `<span class="mk mk-repas" title="${x.repas} repas">${icon('meal')}<b>${x.repas}</b></span>` : ''}${x.nuit ? `<span class="mk mk-nuit" title="${esc(fmtHM(x.nuit))} de nuit">${icon('moon')}<b>${esc(fmtHM(x.nuit).replace(' h ', 'h'))}</b></span>` : ''}${x.alerts.length ? `<span class="mk mk-bad" title="${esc(x.alerts.join(' · '))}">${icon('warn')}<b>alerte</b></span>` : ''}</span>
         ${x.worked ? '<span class="gauge" aria-hidden="true"></span>' : ''}</button>` }).join('')}</div>
     ${(() => { const md = cells.filter((d) => d.slice(0, 7) === key).map(getDay)
@@ -657,17 +673,18 @@ function vSemaines() {
   const list = C.weeks.filter((w) => w.hasData).reverse()
   return `
   <div class="head"><div><h1>Semaines</h1><p class="mut">Heures sup HCR comptées du lundi au dimanche : +${Math.round(P.r1 * 100)} % jusqu'à ${P.p1} h, +${Math.round(P.r2 * 100)} % jusqu'à ${P.p2} h, +${Math.round(P.r3 * 100)} % au-delà.</p></div></div>
+  ${cptPanel(true)}
   <section class="list">${list.length ? list.map((w) => {
     const e = w.entry
     return `<details class="item" ${ui.openWeek === w.lundi ? 'open' : ''} data-week="${w.lundi}">
-      <summary><span><b class="tnum">${L.fmtDate(w.lundi)} → ${L.fmtDate(w.dimanche)}</b> <span class="mut sm">${w.jours} jour(s)${w.override ? ' · total saisi' : ''}</span><br><span class="row" style="margin-top:6px">${tierTag(w.palier)}${w.repas ? mkRepas(w.repas) : ''}${w.nuit ? mkNuit(w.nuit) : ''}${w.days.some((d) => d.ferie) ? mkFer(w.days.filter((d) => d.ferie).map((d) => d.ferie).join(', ')) : ''}${w.alerts.length ? mk('mk-bad', 'warn', 'alerte', w.alerts.join(' · ')) : ''}</span></span>
+      <summary><span><b class="tnum">${L.fmtDate(w.lundi)} → ${L.fmtDate(w.dimanche)}</b> <span class="mut sm">${w.jours} jour(s)${w.override ? ' · total saisi' : ''}</span><br><span class="row" style="margin-top:6px">${tierTag(w.palier)}${w.inCpt && (w.cptIn > 0 || w.cptPaid > 0) ? mk('mk-cpt', 'bank', `${w.cptIn > 0 ? `+${esc(fmtHM(w.cptIn))} au compteur` : ''}${w.cptPaid > 0 ? `${w.cptIn > 0 ? ' · ' : ''}${esc(fmtHM(w.cptPaid))} payées` : ''}`, `Compteur après cette semaine : ${fmtHM(w.cptSolde)}`) : ''}${w.repas ? mkRepas(w.repas) : ''}${w.nuit ? mkNuit(w.nuit) : ''}${w.days.some((d) => d.ferie) ? mkFer(w.days.filter((d) => d.ferie).map((d) => d.ferie).join(', ')) : ''}${w.alerts.length ? mk('mk-bad', 'warn', 'alerte', w.alerts.join(' · ')) : ''}</span></span>
         <span style="text-align:right"><span class="mid">${esc(fmtHM(w.heures))}</span><br><span class="sm mut">${esc(fmtEur(w.totalBrut))} brut</span></span>
         <span class="wbar" aria-hidden="true">${(() => { const top = P.p2 + 5, seg = [[0, Math.min(w.heures, P.base), 't0'], [P.base, Math.min(w.heures, P.p1), 't1'], [P.p1, Math.min(w.heures, P.p2), 't2'], [P.p2, w.heures, 't3']].filter(([a, b]) => b > a); return seg.map(([a, b, t], i) => `<i class="${t}" style="left:${(a / top) * 100}%;width:${(Math.min(b, top) - a) / top * 100}%;--j:${i}"></i>`).join('') + [P.base, P.p1, P.p2].map((h) => `<b style="left:${(h / top) * 100}%"></b>`).join('') })()}</span></summary>
       <div class="body">
         <div class="split">${[[Math.min(w.heures, P.base), 0], [w.h1, 1], [w.h2, 2], [w.h3, 3]].filter(([v]) => v > 0).map(([v, t]) => `<i style="width:${(v / Math.max(w.heures, 0.01)) * 100}%;background:${TIER[t]}"></i>`).join('')}</div>
         ${(() => { const planned = L.round2(w.days.reduce((a, d) => a + (d.plan ? d.plan.heures : 0), 0)); return planned > 0 ? `<div class="row" style="margin-top:12px"><span class="tag">Prévu au planning : ${esc(fmtHM(planned))}</span><span class="tag ${w.heuresAuto - planned > 0.01 ? 't2' : ''}">Réel pointé : ${esc(fmtHM(w.heuresAuto))}</span><span class="tag">Écart : ${w.heuresAuto - planned >= 0 ? '+' : ''}${esc(fmtHM(w.heuresAuto - planned))}</span></div>` : '' })()}
         <div class="kv" style="margin-top:12px">
-          ${[['Heures normales', fmtHM(Math.min(w.heures, P.base))], [`+${Math.round(P.r1 * 100)} %`, fmtHM(w.h1)], [`+${Math.round(P.r2 * 100)} %`, fmtHM(w.h2)], [`+${Math.round(P.r3 * 100)} %`, fmtHM(w.h3)], ['Heures sup (brut)', fmtEur(w.brut)], ['Repas', `${w.repas} · ${fmtEur(w.repasBrut)}`], ['Heures de nuit', fmtHM(w.nuit)], ['Fins après minuit', String(w.minuit)]].map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val">${esc(v)}</p></div>`).join('')}
+          ${[['Heures normales', fmtHM(Math.min(w.heures, P.base))], [`+${Math.round(P.r1 * 100)} %`, fmtHM(w.h1)], [`+${Math.round(P.r2 * 100)} %`, fmtHM(w.h2)], [`+${Math.round(P.r3 * 100)} %`, fmtHM(w.h3)], ...(w.inCpt ? [['Heures sup faites (brut)', fmtEur(w.brutFait)], ['Payées cette semaine', `${fmtHM(w.cptPaid)} · ${fmtEur(w.brut)}`], ['Compteur après la semaine', fmtHM(w.cptSolde)]] : [['Heures sup (brut)', fmtEur(w.brut)]]), ['Repas', `${w.repas} · ${fmtEur(w.repasBrut)}`], ['Heures de nuit', fmtHM(w.nuit)], ['Fins après minuit', String(w.minuit)]].map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val">${esc(v)}</p></div>`).join('')}
         </div>
         ${w.alerts.length ? `<div class="list" style="margin-top:12px">${w.alerts.map((a) => `<p>${mkBad(a, 1)}</p>`).join('')}</div>` : ''}
         <h3 style="margin-top:18px">Corriger la semaine</h3>
@@ -692,11 +709,12 @@ function vMois() {
     <button class="btn pri" data-act="payslip">${icon('cam')}Lire ma fiche de paie</button></div>
   ${reelMonths(list)}
   ${forecastPanel(false)}
+  ${cptPanel(true)}
   <section class="list">${list.length ? list.map((m) => {
     const st = m.ecart == null ? '<span class="tag">À comparer avec la fiche de paie</span>' : m.ecart >= -0.5 ? `<span class="tag ok">Tout est payé${m.ecart > 0.5 ? ` (+${esc(fmtEur(m.ecart))})` : ''}</span>` : `<span class="tag bad">Il manque ${esc(fmtEur(-m.ecart))}</span>`
     return `<div class="panel" id="mp-${m.key}">
       <div class="row between"><div><h2 style="text-transform:capitalize">${esc(L.monthLabel(m.key))}</h2><p class="sm mut" style="margin-top:4px">${esc(fmtHM(m.heures))} travaillées · ${m.jours} jour(s) pointé(s)</p></div>${st}</div>
-      <div class="kv" style="margin-top:14px">${[['Heures sup', fmtHM(m.hs)], ['Heures sup (brut)', fmtEur(m.hsBrut)], ['Repas', `${m.repas} · ${fmtEur(m.repasBrut)}`], ['Total dû (brut)', fmtEur(m.totalBrut)], ...(prefs.tips ? [['Pourboires', fmtEur(m.tips)]] : [])].map(([k, v], i) => `<div class="zone" ${i === 3 ? 'style="background:var(--cob);color:#fff"' : ''}><p class="xs" style="opacity:.75">${esc(k)}</p><p class="val">${esc(v)}</p></div>`).join('')}</div>
+      <div class="kv" style="margin-top:14px">${[['Heures sup', m.cptSolde != null ? `${fmtHM(m.hs)} → compteur` : fmtHM(m.hs)], [m.cptSolde != null ? `Heures sup payées (brut)${m.cptPaid > 0 ? ` · ${fmtHM(m.cptPaid)}` : ''}` : 'Heures sup (brut)', fmtEur(m.hsBrut)], ['Repas', `${m.repas} · ${fmtEur(m.repasBrut)}`], ['Total dû (brut)', fmtEur(m.totalBrut)], ...(prefs.tips ? [['Pourboires', fmtEur(m.tips)]] : [])].map(([k, v], i) => `<div class="zone" ${i === 3 ? 'style="background:var(--cob);color:#fff"' : ''}><p class="xs" style="opacity:.75">${esc(k)}</p><p class="val">${esc(v)}</p></div>`).join('')}</div>
       <div class="row" style="margin-top:14px;align-items:flex-end">
         ${field(`m-${m.key}`, 'Payé sur la fiche (heures sup + repas, brut)', m.paye != null ? show(m.paye) : '', '€', 'placeholder="0,00"')}
         <button class="btn pri" data-act="saveMonth" data-key="${m.key}">Enregistrer</button>
@@ -706,6 +724,7 @@ function vMois() {
       </div>
       ${m.entry.fiche ? `<div class="zone sm" style="margin-top:12px"><b>Fiche archivée</b> <span class="mut">· lue le ${esc(L.fmtDate(m.entry.fiche.lu || ''))}</span><br>${[m.entry.fiche.hs !== '' && m.entry.fiche.hs != null ? `heures sup payées ${fmtEur(m.entry.fiche.hs)}${m.entry.fiche.hsN ? ` (${show(m.entry.fiche.hsN)} h)` : ''}` : '', m.entry.fiche.repas !== '' && m.entry.fiche.repas != null ? `repas payés ${fmtEur(m.entry.fiche.repas)}` : '', m.entry.duAuMoment != null && Math.abs(m.entry.duAuMoment - m.totalBrut) > 0.5 ? `dû au moment de la lecture ${fmtEur(m.entry.duAuMoment)}, maintenant ${fmtEur(m.totalBrut)}` : ''].filter(Boolean).map(esc).join(' · ')}${m.entry.preuve && S.proofs[m.entry.preuve] ? ` · <a href="#preuves">voir la photo</a>` : ''}</div>` : ''}
       ${m.feries.length ? `<div class="list" style="margin-top:10px">${m.feries.map((d) => `<p class="xs">${mkFer(d.ferie)} ${esc(cap1(L.fmtDateLong(d.date)))} · ${esc(d.ferieInfo)}</p>`).join('')}</div>` : ''}
+      ${m.cptSolde != null ? `<p style="margin-top:10px">${mk('mk-cpt', 'bank', `Compteur fin du mois : ${esc(fmtHM(m.cptSolde))} / ${esc(fmtN(C.cpt.seuil))} h${m.hsFait - m.hsBrut > 0.005 ? ` · ${esc(fmtEur(m.hsFait - m.hsBrut))} d'heures sup en attente, pas sur cette fiche` : ''}`, '', 1)}</p>` : ''}
       <p class="xs mut" style="margin-top:8px">≈ ${esc(fmtEur(m.totalNet))} net estimé</p>
     </div>` }).join('') : '<div class="empty">Aucun mois pour l’instant.</div>'}</section>`
 }
@@ -810,6 +829,11 @@ function vReglages() {
     ${GROUPS.map((g) => `<div class="panel"><h2>${esc(g.t)}</h2>${g.n ? `<p class="sm mut" style="margin-top:6px">${esc(g.n)}</p>` : ''}
       <div class="grid g2" style="margin-top:12px">${g.f.map(([k, label, suf, pct]) => field(`p-${k}`, label, show(pct ? Math.round(P[k] * 1000) / 10 : P[k]), suf)).join('')}</div>
       ${g.t === 'Salaire' ? `<label class="f" for="p-embauche" style="margin-top:12px">Date d'embauche (pour l'ancienneté et les jours fériés)<span class="in"><input id="p-embauche" type="date" value="${esc(P.embauche || C.firstWork || '')}"></span></label><p class="xs mut" style="margin-top:4px">${C.embauche ? `Ancienneté : ${esc(seniority(C.embauche))}` : ''}</p>` : ''}
+      ${g.t.startsWith('Heures sup') ? `<h3 style="margin-top:18px">${icon('bank')} Compteur d'heures sup</h3><p class="sm mut" style="margin-top:4px">Les heures sup vont dans un compteur et ne sont payées que quand il dépasse le seuil.</p>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="p-cptOn" ${P.cptOn ? 'checked' : ''}>Utiliser le compteur</label>
+        <div class="grid g2" style="margin-top:8px"><label class="f" for="p-cptDebut">Compte à partir du<span class="in"><input id="p-cptDebut" type="date" value="${esc(P.cptDebut || '')}"></span></label>${field('p-cptSeuil', 'Payé quand le compteur dépasse', show(P.cptSeuil), 'h')}${field('p-cptRecup', 'Retiré par jour de récupération', show(P.cptRecup), 'h', 'placeholder="0"')}</div>
+        <div class="chips" role="group" aria-label="Ce qui est payé" style="margin-top:10px">${[['depasse', 'Payer ce qui dépasse le seuil'], ['tout', 'Payer tout le compteur']].map(([v, l]) => `<button type="button" class="chip" data-act="cptMode" data-v="${v}" aria-pressed="${(P.cptMode || 'depasse') === v}">${l}</button>`).join('')}</div>
+        <p class="xs mut" style="margin-top:6px">Une semaine compte dans le mois de son dimanche. Mets 0 h par jour de récupération si tes récups ne retirent rien au compteur.</p>` : ''}
       ${g.t.startsWith('Repas') ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="p-deduire" ${P.deduire ? 'checked' : ''}>Retirer la pause du temps de travail quand un repas est compté</label><label class="check"><input type="checkbox" id="p-pause6h" ${P.pause6h ? 'checked' : ''}>Retirer 20 min de pause dès 6 h de travail, même sans repas (pause légale, comme Skello)</label>` : ''}</div>`).join('')}
     <div class="panel"><h2>Options</h2><p class="sm mut" style="margin-top:6px">Elles restent sur cet appareil.</p>
       <p class="xs mut" style="margin-top:12px"><b>Apparence</b></p>
@@ -855,6 +879,9 @@ async function saveParams(p, silent) {
       if (v == null) { if (silent) autoSaved(`Valeur invalide : ${label}`, true); else toast(`Valeur invalide : ${label}`); return }
       next[k] = pct ? v / 100 : v
     }
+    next.cptOn = !!$('#p-cptOn')?.checked
+    const cd = $('#p-cptDebut')?.value; if (cd) next.cptDebut = cd
+    for (const [k, label] of [['cptSeuil', 'Seuil du compteur'], ['cptRecup', 'Heures retirées par récupération']]) { const raw = $(`#p-${k}`)?.value.trim(); const v = raw === '' ? 0 : num(raw); if (v == null || v < 0) { if (silent) autoSaved(`Valeur invalide : ${label}`, true); else toast(`Valeur invalide : ${label}`); return } next[k] = v }
     next.deduire = !!$('#p-deduire')?.checked
     next.pause6h = !!$('#p-pause6h')?.checked
     const emb = $('#p-embauche')?.value
@@ -1462,6 +1489,7 @@ document.addEventListener('click', (ev) => {
     openPunchDay: () => openDay(punchState().date),
     wk: () => { const to = d.n === '0' ? L.mondayOf(L.todayIso()) : L.addDays(ui.weekOf, 7 * +d.n); ui.wkDir = to < ui.weekOf ? -1 : to > ui.weekOf ? 1 : 0; ui.weekOf = to; go('jours', false); ui.wkDir = 0 },
     calhi: () => { const cal = $('.cal'), on = cal.dataset.hi === d.k; if (on) delete cal.dataset.hi; else cal.dataset.hi = d.k; document.querySelectorAll('.calkey [data-act=calhi]').forEach((b) => b.setAttribute('aria-pressed', String(!on && b.dataset.k === d.k))) },
+    cptMode: () => { saveParams({ ...P, cptMode: d.v }) },
     mo: () => { const to = d.n === '0' ? L.todayIso().slice(0, 7) : L.addMonths(ui.calMonth, +d.n); ui.calDir = to < ui.calMonth ? -1 : to > ui.calMonth ? 1 : 0; ui.calMonth = to; go('calendrier', false); ui.calDir = 0 },
     week: () => { ui.openWeek = d.key; location.hash = 'semaines' },
     month: () => { ui.calMonth = d.key; location.hash = 'calendrier' },
