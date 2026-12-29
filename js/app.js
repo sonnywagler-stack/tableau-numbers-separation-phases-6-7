@@ -505,13 +505,15 @@ function cptPanel(full) {
 }
 function fichePanel(full) {
   const f = C.fiche; if (!f || !f.rows.length) return ''
+  const fp = CP?.fiche, planOf = (k) => fp?.rows.find((x) => x.key === k)
   const neg = f.solde < 0, sh = (h) => `${h < 0 ? '−' : h > 0 ? '+' : ''}${fmtHM(Math.abs(h))}`
   return `<div class="panel cpt" id="cptFiche"><div class="row between"><p class="label">${icon('doc')} Compteur façon fiche de paie (Repos R)</p><span class="tag t0">en plus</span></div>
     <p class="mid" style="margin-top:8px;color:${neg ? 'var(--mBad)' : 'var(--ink)'}">${esc(sh(f.solde))}</p>
-    <p class="xs mut" style="margin-top:2px">${f.last ? `fin ${esc(L.monthLabel(f.last.key))}${f.last.fiche != null ? ` · la fiche dit ${esc(sh(f.last.fiche))}` : ''}` : ''}${f.cur && f.cur !== f.last ? ` · ${esc(L.monthLabel(f.cur.key))} en cours : ${esc(sh(f.cur.solde))}` : ''}</p>
+    <p class="xs mut" style="margin-top:2px">${f.last ? `fin ${esc(L.monthLabel(f.last.key))}${f.last.fiche != null ? ` · la fiche dit ${esc(sh(f.last.fiche))}` : ''}` : ''}${f.cur && f.cur !== f.last ? ` · ${esc(L.monthLabel(f.cur.key))} en cours${planOf(f.cur.key) ? `, avec ton planning jusqu'à la fin du mois : ${esc(sh(planOf(f.cur.key).solde))}` : ` : ${esc(sh(f.cur.solde))}`}` : ''}</p>
     <p class="sm" style="margin-top:6px">Calculé comme ton employeur : chaque mois, <b>heures faites du 1er au dernier jour − ${esc(fmtHM(f.contrat))} payées</b>. Les jours de récup comptent 0. ${neg ? 'En négatif, ils considèrent que tu leur dois ces heures.' : ''}</p>
     ${full ? `<div class="list" style="margin-top:12px">${f.rows.map((r) => `<div class="zone sm"><div class="row between"><span><b style="text-transform:capitalize">${esc(L.monthLabel(r.key))}</b>${r.enCours ? ' <span class="tag">en cours</span>' : ''}</span><span class="tnum"><b>${esc(sh(r.solde))}</b></span></div>
-      <p class="xs mut" style="margin-top:4px">${esc(fmtHM(r.heures))} faites − ${esc(fmtHM(r.contrat))} = ${esc(sh(r.ecart))}${r.recup ? ` · ${r.recup} jour(s) de récup` : ''}</p>
+      <p class="xs mut" style="margin-top:4px">${esc(fmtHM(r.heures))} faites${r.enCours ? ' pour l’instant' : ''} − ${esc(fmtHM(r.contrat))} = ${esc(sh(r.ecart))}${r.recup ? ` · ${r.recup} jour(s) de récup` : ''}</p>
+      ${r.enCours && planOf(r.key) && Math.abs(planOf(r.key).heures - r.heures) > 0.01 ? `<p class="xs" style="margin-top:4px">Avec les jours prévus au planning jusqu'à la fin du mois : <b>${esc(fmtHM(planOf(r.key).heures))}</b>, soit <b>${esc(sh(planOf(r.key).ecart))}</b> ce mois-ci et un compteur à <b>${esc(sh(planOf(r.key).solde))}</b>.</p>` : ''}
       ${r.enCours ? '' : `<div class="row" style="margin-top:8px;align-items:flex-end">${field(`rr-${r.key}`, 'Repos R écrit sur la fiche', r.fiche != null ? show(r.fiche) : '', 'h', 'placeholder="-8,88" inputmode="decimal"')}<button class="btn" data-act="saveRR" data-key="${r.key}">Enregistrer</button></div>
       ${r.fiche != null ? `<p class="xs" style="margin-top:6px">${Math.abs(r.diff) < 0.05 ? '<span class="tag ok">Pareil que la fiche</span>' : `Écart avec la fiche : <b>${esc(sh(r.diff))}</b> · ${r.diff < 0 ? 'la fiche te compte moins d’heures que tes pointages : demande le détail' : 'la fiche te compte plus d’heures que tes pointages'}`}</p>` : ''}`}</div>`).join('')}</div>
     <p class="xs mut" style="margin-top:8px">Ce compteur ne remplace pas l'autre : il sert à vérifier le « Repos R » de ta fiche. Tu peux le cacher dans Réglages.</p>` : ''}
