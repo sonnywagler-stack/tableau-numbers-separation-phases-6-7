@@ -437,6 +437,7 @@ function vApercu() {
       </div>
       ${forecastPanel(true)}
       ${cptPanel(false)}
+      ${fichePanel(false)}
       <div class="panel">
         <p class="label">Ce que la semaine rapporte (brut)</p>
         <div class="money">
@@ -500,6 +501,20 @@ function cptPanel(full) {
     <p class="xs mut" style="margin-top:6px">Valeur des heures en attente : <b style="color:var(--ink)">${esc(fmtEur(k.valeur))}</b> brut (majorations comprises)${k.totalPaid > 0 ? ` · déjà payé : ${esc(fmtHM(k.totalPaid))}` : ''}${k.totalOut > 0 ? ` · retiré en récupération : ${esc(fmtHM(k.totalOut))}` : ''}</p>
     ${full && months.length ? `<div class="kv" style="margin-top:12px">${months.map((m) => `<div class="zone"><p class="xs mut" style="text-transform:capitalize">${esc(L.monthLabel(m.key))}</p><p class="val">+${esc(fmtHM(m.cptIn))}</p><p class="xs mut">${m.cptPaid > 0 ? `${esc(fmtHM(m.cptPaid))} payées · ` : ''}${m.cptOut > 0 ? `−${esc(fmtHM(m.cptOut))} récup · ` : ''}solde ${esc(fmtHM(m.cptSolde))}</p></div>`).join('')}</div>` : ''}
     ${full ? `<p class="xs mut" style="margin-top:8px">Les heures sup d'avant le ${esc(deb)} ont été payées : elles ne comptent pas. Tu peux changer le seuil et la règle dans Réglages.</p>` : ''}
+  </div>`
+}
+function fichePanel(full) {
+  const f = C.fiche; if (!f || !f.rows.length) return ''
+  const neg = f.solde < 0, sh = (h) => `${h < 0 ? '−' : h > 0 ? '+' : ''}${fmtHM(Math.abs(h))}`
+  return `<div class="panel cpt" id="cptFiche"><div class="row between"><p class="label">${icon('doc')} Compteur façon fiche de paie (Repos R)</p><span class="tag t0">en plus</span></div>
+    <p class="mid" style="margin-top:8px;color:${neg ? 'var(--mBad)' : 'var(--ink)'}">${esc(sh(f.solde))}</p>
+    <p class="xs mut" style="margin-top:2px">${f.last ? `fin ${esc(L.monthLabel(f.last.key))}${f.last.fiche != null ? ` · la fiche dit ${esc(sh(f.last.fiche))}` : ''}` : ''}${f.cur && f.cur !== f.last ? ` · ${esc(L.monthLabel(f.cur.key))} en cours : ${esc(sh(f.cur.solde))}` : ''}</p>
+    <p class="sm" style="margin-top:6px">Calculé comme ton employeur : chaque mois, <b>heures faites du 1er au dernier jour − ${esc(fmtHM(f.contrat))} payées</b>. Les jours de récup comptent 0. ${neg ? 'En négatif, ils considèrent que tu leur dois ces heures.' : ''}</p>
+    ${full ? `<div class="list" style="margin-top:12px">${f.rows.map((r) => `<div class="zone sm"><div class="row between"><span><b style="text-transform:capitalize">${esc(L.monthLabel(r.key))}</b>${r.enCours ? ' <span class="tag">en cours</span>' : ''}</span><span class="tnum"><b>${esc(sh(r.solde))}</b></span></div>
+      <p class="xs mut" style="margin-top:4px">${esc(fmtHM(r.heures))} faites − ${esc(fmtHM(r.contrat))} = ${esc(sh(r.ecart))}${r.recup ? ` · ${r.recup} jour(s) de récup` : ''}</p>
+      ${r.enCours ? '' : `<div class="row" style="margin-top:8px;align-items:flex-end">${field(`rr-${r.key}`, 'Repos R écrit sur la fiche', r.fiche != null ? show(r.fiche) : '', 'h', 'placeholder="-8,88" inputmode="decimal"')}<button class="btn" data-act="saveRR" data-key="${r.key}">Enregistrer</button></div>
+      ${r.fiche != null ? `<p class="xs" style="margin-top:6px">${Math.abs(r.diff) < 0.05 ? '<span class="tag ok">Pareil que la fiche</span>' : `Écart avec la fiche : <b>${esc(sh(r.diff))}</b> · ${r.diff < 0 ? 'la fiche te compte moins d’heures que tes pointages : demande le détail' : 'la fiche te compte plus d’heures que tes pointages'}`}</p>` : ''}`}</div>`).join('')}</div>
+    <p class="xs mut" style="margin-top:8px">Ce compteur ne remplace pas l'autre : il sert à vérifier le « Repos R » de ta fiche. Tu peux le cacher dans Réglages.</p>` : ''}
   </div>`
 }
 function forecastPanel(compact) {
@@ -674,6 +689,7 @@ function vSemaines() {
   return `
   <div class="head"><div><h1>Semaines</h1><p class="mut">Heures sup HCR comptées du lundi au dimanche : +${Math.round(P.r1 * 100)} % jusqu'à ${P.p1} h, +${Math.round(P.r2 * 100)} % jusqu'à ${P.p2} h, +${Math.round(P.r3 * 100)} % au-delà.</p></div></div>
   ${cptPanel(true)}
+  ${fichePanel(true)}
   <section class="list">${list.length ? list.map((w) => {
     const e = w.entry
     return `<details class="item" ${ui.openWeek === w.lundi ? 'open' : ''} data-week="${w.lundi}">
@@ -710,6 +726,7 @@ function vMois() {
   ${reelMonths(list)}
   ${forecastPanel(false)}
   ${cptPanel(true)}
+  ${fichePanel(true)}
   <section class="list">${list.length ? list.map((m) => {
     const st = m.ecart == null ? '<span class="tag">À comparer avec la fiche de paie</span>' : m.ecart >= -0.5 ? `<span class="tag ok">Tout est payé${m.ecart > 0.5 ? ` (+${esc(fmtEur(m.ecart))})` : ''}</span>` : `<span class="tag bad">Il manque ${esc(fmtEur(-m.ecart))}</span>`
     return `<div class="panel" id="mp-${m.key}">
@@ -831,6 +848,7 @@ function vReglages() {
       ${g.t === 'Salaire' ? `<label class="f" for="p-embauche" style="margin-top:12px">Date d'embauche (pour l'ancienneté et les jours fériés)<span class="in"><input id="p-embauche" type="date" value="${esc(P.embauche || C.firstWork || '')}"></span></label><p class="xs mut" style="margin-top:4px">${C.embauche ? `Ancienneté : ${esc(seniority(C.embauche))}` : ''}</p>` : ''}
       ${g.t.startsWith('Heures sup') ? `<h3 style="margin-top:18px">${icon('bank')} Compteur d'heures sup</h3><p class="sm mut" style="margin-top:4px">Les heures sup vont dans un compteur et ne sont payées que quand il dépasse le seuil.</p>
         <label class="check" style="margin-top:8px"><input type="checkbox" id="p-cptOn" ${P.cptOn ? 'checked' : ''}>Utiliser le compteur</label>
+        <label class="check"><input type="checkbox" id="p-ficheOn" ${P.ficheOn ? 'checked' : ''}>Afficher aussi le compteur façon fiche de paie (Repos R : heures du mois − ${esc(fmtHM(L.round2(P.base * 52 / 12)))})</label>
         <div class="grid g2" style="margin-top:8px"><label class="f" for="p-cptDebut">Compte à partir du<span class="in"><input id="p-cptDebut" type="date" value="${esc(P.cptDebut || '')}"></span></label>${field('p-cptSeuil', 'Payé quand le compteur dépasse', show(P.cptSeuil), 'h')}${field('p-cptRecup', 'Retiré par jour de récupération', show(P.cptRecup), 'h', 'placeholder="0"')}</div>
         <div class="chips" role="group" aria-label="Ce qui est payé" style="margin-top:10px">${[['depasse', 'Payer ce qui dépasse le seuil'], ['tout', 'Payer tout le compteur']].map(([v, l]) => `<button type="button" class="chip" data-act="cptMode" data-v="${v}" aria-pressed="${(P.cptMode || 'depasse') === v}">${l}</button>`).join('')}</div>
         <p class="xs mut" style="margin-top:6px">Une semaine compte dans le mois de son dimanche. Mets 0 h par jour de récupération si tes récups ne retirent rien au compteur.</p>` : ''}
@@ -880,6 +898,7 @@ async function saveParams(p, silent) {
       next[k] = pct ? v / 100 : v
     }
     next.cptOn = !!$('#p-cptOn')?.checked
+    next.ficheOn = !!$('#p-ficheOn')?.checked
     const cd = $('#p-cptDebut')?.value; if (cd) next.cptDebut = cd
     for (const [k, label] of [['cptSeuil', 'Seuil du compteur'], ['cptRecup', 'Heures retirées par récupération']]) { const raw = $(`#p-${k}`)?.value.trim(); const v = raw === '' ? 0 : num(raw); if (v == null || v < 0) { if (silent) autoSaved(`Valeur invalide : ${label}`, true); else toast(`Valeur invalide : ${label}`); return } next[k] = v }
     next.deduire = !!$('#p-deduire')?.checked
@@ -1084,12 +1103,12 @@ Regarde l'image (ou les pages, s'il y en a plusieurs) et dis d'abord ce que c'es
 - "autre" : autre chose.
 Pour "planning" et "pointage" : trouve les horaires de ${name ? `la personne qui s'appelle « ${name} »` : "la personne (s'il y a plusieurs personnes, prends la ligne la plus visible)"}. Ignore les jours de repos. Un service qui finit après minuit garde la date du jour où il commence.
 Pour "fiche_de_paie" : lis la période et, en montants BRUTS (colonne gain ou à payer), la somme des heures supplémentaires ou complémentaires (toutes majorations) et leur nombre d'heures, les repas (indemnité de repas ou avantage en nature nourriture ajouté au brut, pas la retenue), et le salaire brut.
-Réponds uniquement en JSON : {"type":"planning"|"pointage"|"fiche_de_paie"|"autre","resume":"une phrase","jours":[{"date":"AAAA-MM-JJ","arrivee":"14h00","depart":"23h00"}],"mois":"AAAA-MM" ou null,"heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. Mets [] ou null pour ce qui ne s'applique pas.`, { images: await imagesOf(f), signal: dlgCtl.signal, cache: false })
+Réponds uniquement en JSON : {"type":"planning"|"pointage"|"fiche_de_paie"|"autre","resume":"une phrase","jours":[{"date":"AAAA-MM-JJ","arrivee":"14h00","depart":"23h00"}],"mois":"AAAA-MM" ou null,"heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"repos_r":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. "repos_r" = pour une fiche de paie, le solde du compteur « Repos R » en heures, avec son signe. Mets [] ou null pour ce qui ne s'applique pas.`, { images: await imagesOf(f), signal: dlgCtl.signal, cache: false })
     if (!res || typeof res !== 'object') throw { code: 'invalid_json' }
     imKind = ['planning', 'pointage', 'fiche_de_paie'].includes(res.type) ? res.type : 'autre'
     const resume = typeof res.resume === 'string' ? res.resume.slice(0, 200) : ''
     if (imKind === 'fiche_de_paie') {
-      payRead = { mois: /^\d{4}-\d{2}$/.test(String(res.mois)) ? res.mois : (C.months.filter((m) => m.heures > 0).at(-1)?.key || L.todayIso().slice(0, 7)), hs: num(res.heures_sup_brut), hsN: num(res.heures_sup_nombre), repas: num(res.repas_brut), lignes: Array.isArray(res.lignes) ? res.lignes.filter((l) => l && typeof l.libelle === 'string').slice(0, 20) : [] }
+      payRead = { mois: /^\d{4}-\d{2}$/.test(String(res.mois)) ? res.mois : (C.months.filter((m) => m.heures > 0).at(-1)?.key || L.todayIso().slice(0, 7)), hs: num(res.heures_sup_brut), hsN: num(res.heures_sup_nombre), repas: num(res.repas_brut), reposR: num(res.repos_r), lignes: Array.isArray(res.lignes) ? res.lignes.filter((l) => l && typeof l.libelle === 'string').slice(0, 20) : [] }
       out.innerHTML = `<p class="sm"><span class="tag t0">Fiche de paie reconnue</span> ${esc(resume)}</p><div id="pay-out"></div>`
       renderPayResult(); return
     }
@@ -1142,9 +1161,9 @@ Lis la période de paie et les lignes suivantes, en montants BRUTS (colonne « g
 - heures supplémentaires ou complémentaires (toutes majorations confondues : 10 %, 20 %, 25 %, 50 %…), somme des montants et somme des heures ;
 - repas : indemnité de repas ou avantage en nature nourriture (montant ajouté au brut, pas la retenue) ;
 - salaire brut total.
-Réponds uniquement en JSON : {"mois":"AAAA-MM","heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. Dans "lignes", recopie seulement les lignes d'heures sup et de repas utilisées. Mets null si une valeur n'est pas lisible.`, { images: await imagesOf(f), signal: dlgCtl.signal, cache: false })
+Réponds uniquement en JSON : {"mois":"AAAA-MM","heures_sup_brut":nombre ou null,"heures_sup_nombre":nombre ou null,"repas_brut":nombre ou null,"salaire_brut":nombre ou null,"repos_r":nombre ou null,"lignes":[{"libelle":"…","montant":nombre}]}. "repos_r" = le solde du compteur « Repos R » (ou repos compensateur / récupération) en heures, en bas de la fiche, avec son signe, sinon null. Dans "lignes", recopie seulement les lignes d'heures sup et de repas utilisées. Mets null si une valeur n'est pas lisible.`, { images: await imagesOf(f), signal: dlgCtl.signal, cache: false })
     if (!r || typeof r !== 'object') throw { code: 'invalid_json' }
-    payRead = { mois: /^\d{4}-\d{2}$/.test(String(r.mois)) ? r.mois : (C.months.filter((m) => m.heures > 0).at(-1)?.key || L.todayIso().slice(0, 7)), hs: num(r.heures_sup_brut), hsN: num(r.heures_sup_nombre), repas: num(r.repas_brut), lignes: Array.isArray(r.lignes) ? r.lignes.filter((l) => l && typeof l.libelle === 'string').slice(0, 20) : [] }
+    payRead = { mois: /^\d{4}-\d{2}$/.test(String(r.mois)) ? r.mois : (C.months.filter((m) => m.heures > 0).at(-1)?.key || L.todayIso().slice(0, 7)), hs: num(r.heures_sup_brut), hsN: num(r.heures_sup_nombre), repas: num(r.repas_brut), reposR: num(r.repos_r), lignes: Array.isArray(r.lignes) ? r.lignes.filter((l) => l && typeof l.libelle === 'string').slice(0, 20) : [] }
     renderPayResult()
   } catch (e) { if (e?.name !== 'AbortError' && e?.code !== 'cancelled') out.innerHTML = `<p class="sm" style="color:var(--bad)">${esc(sampleError(e?.code))}</p>` }
   dlgCtl = null
@@ -1156,7 +1175,7 @@ function renderPayResult() {
   const paid = L.round2((r.hs || 0) + (r.repas || 0))
   out.innerHTML = `<div class="calc">
     <label class="f" for="pay-month">Mois de la fiche<span class="in"><select id="pay-month">${opts.map((k) => `<option value="${k}" ${k === r.mois ? 'selected' : ''}>${esc(L.monthLabel(k))}</option>`).join('')}</select></span></label>
-    <div class="kv" style="margin-top:10px">${[['Heures sup payées', r.hs != null ? `${fmtEur(r.hs)}${r.hsN ? ` · ${show(r.hsN)} h` : ''}` : 'non trouvées'], ['Repas payés', r.repas != null ? fmtEur(r.repas) : 'non trouvés'], ...(m ? [['Heures sup selon ton suivi', `${fmtEur(m.hsBrut)} · ${fmtHM(m.hs)}`], ['Repas selon ton suivi', `${fmtEur(m.repasBrut)} · ${m.repas}`]] : [])].map(([k, v]) => `<div class="zone" style="background:var(--bg)"><p class="xs mut">${esc(k)}</p><p class="val">${esc(v)}</p></div>`).join('')}</div>
+    <div class="kv" style="margin-top:10px">${[['Heures sup payées', r.hs != null ? `${fmtEur(r.hs)}${r.hsN ? ` · ${show(r.hsN)} h` : ''}` : 'non trouvées'], ['Repas payés', r.repas != null ? fmtEur(r.repas) : 'non trouvés'], ...(r.reposR != null ? [['Repos R sur la fiche', `${show(r.reposR)} h`]] : []), ...(m ? [['Heures sup selon ton suivi', `${fmtEur(m.hsBrut)} · ${fmtHM(m.hs)}`], ['Repas selon ton suivi', `${fmtEur(m.repasBrut)} · ${m.repas}`]] : [])].map(([k, v]) => `<div class="zone" style="background:var(--bg)"><p class="xs mut">${esc(k)}</p><p class="val">${esc(v)}</p></div>`).join('')}</div>
     ${r.lignes.length ? `<details style="margin-top:10px"><summary class="sm"><b>Lignes lues sur la fiche</b></summary>${r.lignes.map((l) => `<p class="sm row between"><span>${esc(l.libelle)}</span><span class="tnum">${esc(fmtEur(Number(l.montant) || 0))}</span></p>`).join('')}</details>` : ''}
     <div style="margin-top:10px">${field('pay-paid', 'Total payé (heures sup + repas, brut) : vérifie et corrige si besoin', show(paid), '€')}</div>
     <p id="pay-cmp" class="sm" style="margin-top:8px"></p>
@@ -1169,7 +1188,7 @@ async function savePayslip() {
   const key = $('#pay-month')?.value, v = num($('#pay-paid')?.value)
   if (!key || v == null) { toast('Montant invalide'); return }
   const file = $('#im-file')?.files?.[0] || $('#pay-file')?.files?.[0]
-  const r = payRead, fiche = r ? { hs: r.hs ?? '', hsN: r.hsN ?? '', repas: r.repas ?? '', lignes: (r.lignes || []).map((l) => ({ libelle: String(l.libelle).slice(0, 80), montant: Number(l.montant) || 0 })), lu: L.todayIso() } : null
+  const r = payRead, fiche = r ? { hs: r.hs ?? '', hsN: r.hsN ?? '', repas: r.repas ?? '', reposR: r.reposR ?? '', lignes: (r.lignes || []).map((l) => ({ libelle: String(l.libelle).slice(0, 80), montant: Number(l.montant) || 0 })), lu: L.todayIso() } : null
   const m = C.months.find((x) => x.key === key)
   dlg.close()
   try {
@@ -1182,7 +1201,7 @@ async function savePayslip() {
         await store.saveProof(proof, { date: L.addDays(`${L.addMonths(key, 1)}-01`, -1), type: 'Fiche de paie', desc: `Fiche de paie de ${L.monthLabel(key)} : ${fiche?.hs != null && fiche.hs !== '' ? `heures sup ${fmtEur(fiche.hs)}` : 'heures sup non lues'}, ${fiche?.repas != null && fiche.repas !== '' ? `repas ${fmtEur(fiche.repas)}` : 'repas non lus'}, total retenu ${fmtEur(v)}${m ? ` · dû selon le suivi ${fmtEur(m.totalBrut)}` : ''}`, fichier: file.name || '', photo: up.id, photoType: up.contentType || file.type })
       }
     }
-    await store.saveMonth(key, { ...(S.months[key] || {}), paye: v, ...(fiche ? { fiche } : {}), ...(proof ? { preuve: proof } : {}), ...(m ? { duAuMoment: L.round2(m.totalBrut) } : {}) })
+    await store.saveMonth(key, { ...(S.months[key] || {}), paye: v, ...(fiche ? { fiche } : {}), ...(r?.reposR != null ? { reposR: r.reposR } : {}), ...(proof ? { preuve: proof } : {}), ...(m ? { duAuMoment: L.round2(m.totalBrut) } : {}) })
     toast(proof ? 'Fiche de paie enregistrée et archivée dans tes preuves' : 'Fiche de paie enregistrée')
   } catch (x) { toast(failMsg(x)) }
 }
@@ -1529,6 +1548,11 @@ document.addEventListener('click', (ev) => {
     wk: () => { const to = d.n === '0' ? L.mondayOf(L.todayIso()) : L.addDays(ui.weekOf, 7 * +d.n); ui.wkDir = to < ui.weekOf ? -1 : to > ui.weekOf ? 1 : 0; ui.weekOf = to; go('jours', false); ui.wkDir = 0 },
     calhi: () => { const cal = $('.cal'), on = cal.dataset.hi === d.k; if (on) delete cal.dataset.hi; else cal.dataset.hi = d.k; document.querySelectorAll('.calkey [data-act=calhi]').forEach((b) => b.setAttribute('aria-pressed', String(!on && b.dataset.k === d.k))) },
     cptMode: () => { saveParams({ ...P, cptMode: d.v }) },
+    saveRR: async () => {
+      const k = d.key, raw = $(`#rr-${k}`)?.value.trim() ?? '', v = raw === '' ? '' : num(raw.replace('−', '-'))
+      if (v == null) { toast('Nombre invalide, par exemple -8,88'); return }
+      try { await store.saveMonth(k, { ...(S.months[k] || {}), reposR: v }); renderView(); toast('Repos R enregistré') } catch (x) { toast(failMsg(x)) }
+    },
     mo: () => { const to = d.n === '0' ? L.todayIso().slice(0, 7) : L.addMonths(ui.calMonth, +d.n); ui.calDir = to < ui.calMonth ? -1 : to > ui.calMonth ? 1 : 0; ui.calMonth = to; go('calendrier', false); ui.calDir = 0 },
     week: () => { ui.openWeek = d.key; location.hash = 'semaines' },
     month: () => { ui.calMonth = d.key; location.hash = 'calendrier' },

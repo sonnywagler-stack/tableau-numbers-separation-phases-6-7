@@ -17,6 +17,8 @@ export const DEFAULT_PARAMS = {
   // compteur d'heures sup : à partir de cptDebut, les heures sup vont dans un compteur,
   // payées seulement quand il dépasse cptSeuil (cptMode 'depasse' = la part au-delà, 'tout' = tout le compteur)
   cptOn: true, cptDebut: '2026-11-01', cptSeuil: 20, cptMode: 'depasse', cptRecup: 0,
+  // en plus : le compteur calculé comme sur la fiche de paie (« Repos R ») = heures faites dans le mois − heures payées (base × 52 / 12)
+  ficheOn: true,
 }
 
 // ---------- dates (ISO aaaa-mm-jj, calculs en UTC pour éviter les décalages d'heure d'été)
@@ -247,8 +249,32 @@ export function computeAll(days, weeks, months, p, today = todayIso()) {
     maxWeek: Math.max(0, ...weekList.map((w) => w.heures)), maxDay: Math.max(0, ...allDays.map((d) => d.heures)),
     jours: allDays.filter((d) => d.worked).length,
   }
-  return { days: dayMap, weeks: weekList, months: monthList, totals, embauche, firstWork, cpt }
+  const fiche = computeFicheCounter(dayMap, monthList, months, p, today)
+  return { days: dayMap, weeks: weekList, months: monthList, totals, embauche, firstWork, cpt, fiche }
 }
+
+// ---------- compteur « façon fiche de paie » (Repos R), en plus du compteur ci-dessus, sans le remplacer
+// Mois civil (du 1er au dernier jour) : heures faites − heures payées par le contrat. Les jours de récup comptent 0.
+function computeFicheCounter(dayMap, monthList, months, p, today) {
+  if (!p.ficheOn || !p.cptDebut) return null
+  const contrat = round2(p.base * 52 / 12), first = p.cptDebut.slice(0, 7), cur = today.slice(0, 7)
+  const byMonth = new Map()
+  for (const d of dayMap.values()) {
+    const k = d.date.slice(0, 7); if (k < first || k > cur) continue
+    if (!byMonth.has(k)) byMonth.set(k, { heures: 0, jours: 0, recup: 0 })
+    const x = byMonth.get(k); x.heures += d.heures; if (d.worked) x.jours++; if (d.entry.type === 'Récupération') x.recup++
+  }
+  let solde = 0
+  const rows = [...byMonth.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).filter(([k, x]) => x.jours > 0 || k <= cur).map(([key, x]) => {
+    const heures = round2(x.heures), ecart = round2(heures - contrat)
+    solde = round2(solde + ecart)
+    const lu = num(months[key]?.reposR), enCours = key === cur
+    return { key, heures, contrat, ecart, solde, recup: x.recup, jours: x.jours, enCours, fiche: lu, diff: lu != null ? round2(lu - solde) : null }
+  })
+  const last = rows.filter((r) => !r.enCours).at(-1) || rows.at(-1) || null
+  return { contrat, rows, solde: last ? last.solde : 0, last, cur: rows.find((r) => r.enCours) || null }
+}
+const num = (v) => { if (v == null || v === '') return null; const n = Number(String(v).replace(',', '.').replace(/\s/g, '')); return Number.isFinite(n) ? n : null }
 
 // ---------- compteur d'heures sup
 // Chaque semaine (rattachée au mois de son dimanche, à partir de cptDebut) ajoute ses heures sup au compteur,
@@ -392,7 +418,7 @@ export function sheetTables(c, p, stamp) {
     ...ws.map((w) => [fr(w.lundi), fr(w.dimanche), w.override ? r(w.heures) : '', r(w.heuresAuto), r(w.heures), r(w.nuit), w.minuit, w.repas, r(w.repasBrut), r(w.hs), r(w.h1), r(w.h2), r(w.h3), r(w.brut), r(w.totalBrut), [w.entry?.rem, ...w.alerts].filter(Boolean).join(' · '), w.inCpt ? r(w.cptIn) : '', w.inCpt ? r(w.cptPaid) : '', w.inCpt ? r(w.cptSolde) : '', w.inCpt ? r(w.cptOut) : ''])]
   const ms = c.months.filter((m) => m.heures > 0 || m.paye != null)
   const mois = [['RÉCAP PAR MOIS (semaine rattachée au mois de son dimanche) → à comparer avec ta fiche de paie'], [note],
-    ['Mois', 'Heures travaillées', 'Heures sup totales', 'Heures sup dues € BRUT (HCR)', 'Repas comptés (nb)', 'Repas : total € BRUT', 'TOTAL dû € BRUT (heures sup + repas)', 'Payé sur la fiche de paie € BRUT', 'Écart € BRUT', 'Estimation NET du total dû', 'À faire', 'Compteur : solde en fin de mois (h)', 'Compteur : heures payées ce mois (h)', 'Heures sup faites € BRUT (avant compteur)'],
-    ...ms.map((m) => [monthLabel(m.key), r(m.heures), r(m.hs), r(m.hsBrut), m.repas, r(m.repasBrut), r(m.totalBrut), m.paye ?? '', m.ecart != null ? r(m.ecart) : '', r(m.totalNet), m.ecart != null && m.ecart < -0.5 ? 'Réclamer par écrit' : m.paye == null ? 'Comparer avec la fiche de paie' : '', m.cptSolde != null ? r(m.cptSolde) : '', m.cptSolde != null ? r(m.cptPaid) : '', r(m.hsFait)])]
+    ['Mois', 'Heures travaillées', 'Heures sup totales', 'Heures sup dues € BRUT (HCR)', 'Repas comptés (nb)', 'Repas : total € BRUT', 'TOTAL dû € BRUT (heures sup + repas)', 'Payé sur la fiche de paie € BRUT', 'Écart € BRUT', 'Estimation NET du total dû', 'À faire', 'Compteur : solde en fin de mois (h)', 'Compteur : heures payées ce mois (h)', 'Heures sup faites € BRUT (avant compteur)', 'Façon fiche de paie : heures du mois civil', 'Façon fiche de paie : écart avec le contrat (h)', 'Façon fiche de paie : Repos R calculé (h)', 'Repos R écrit sur la fiche (h)'],
+    ...ms.map((m) => [monthLabel(m.key), r(m.heures), r(m.hs), r(m.hsBrut), m.repas, r(m.repasBrut), r(m.totalBrut), m.paye ?? '', m.ecart != null ? r(m.ecart) : '', r(m.totalNet), m.ecart != null && m.ecart < -0.5 ? 'Réclamer par écrit' : m.paye == null ? 'Comparer avec la fiche de paie' : '', m.cptSolde != null ? r(m.cptSolde) : '', m.cptSolde != null ? r(m.cptPaid) : '', r(m.hsFait), ...(() => { const f = c.fiche?.rows.find((x) => x.key === m.key); return f ? [r(f.heures), r(f.ecart), r(f.solde), f.fiche ?? ''] : ['', '', '', ''] })()])]
   return { jours, semaines, mois }
 }
