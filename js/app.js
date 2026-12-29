@@ -17,7 +17,7 @@ const I = {
   left: '<path d="M15 18l-6-6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  send: '<path d="M4 12l16-8-6 16-2-7z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
 }
 const icon = (k) => `<svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`
 
@@ -623,12 +623,24 @@ function vCalendrier() {
     <div class="row"><button class="btn icon" data-act="mo" data-n="-1" aria-label="Mois précédent">${icon('left')}</button><button class="btn" data-act="mo" data-n="0">Ce mois-ci</button><button class="btn icon" data-act="mo" data-n="1" aria-label="Mois suivant">${icon('right')}</button></div></div>
   <section class="panel">
     <div class="cal ${reduce ? '' : 'wave'}" data-dir="${ui.calDir || 0}">${L.DAY_SHORT.map((n) => `<div class="h">${n}</div>`).join('')}
-    ${cells.map((d, i) => { const x = getDay(d); const a = x.worked ? 0.12 + 0.7 * (x.heures / maxDay) : 0
-      return `<button class="cell ${d.slice(0, 7) !== key ? 'out' : ''} ${d === L.todayIso() ? 'now' : ''}" data-act="day" data-date="${d}" style="--d:${(ui.calDir || 0) < 0 ? 6 - (i % 7) + Math.floor(i / 7) : (i % 7) + Math.floor(i / 7)};${a ? `background:color-mix(in oklab,var(--cob) ${Math.round(a * 85)}%,var(--bg2));border-color:color-mix(in oklab,var(--cob) ${Math.round(a * 100)}%,var(--line))` : ''}" aria-label="${esc(L.fmtDateLong(d))}${x.worked ? ` : ${esc(fmtHM(x.heures))}` : ''}">
-        <span class="n" style="${a > 0.5 ? 'color:var(--onCob)' : ''}">${+d.slice(8)}${x.ferie ? ` <span class="fer" title="${esc(x.ferie)}">${esc(x.ferie)}</span>` : ''}</span>
-        <span class="h2">${x.worked ? `<span style="${a > 0.5 ? 'color:var(--onCob)' : ''}">${esc(fmtHM(x.heures).replace(' h ', 'h'))}</span>` : x.plan ? `<span class="mut">${esc(fmtHM(x.plan.heures).replace(' h ', 'h'))}</span>` : x.off ? '<span class="mut xs">repos</span>' : ''}</span>
-        <span class="ds">${Array.from({ length: x.repas }, () => '<i></i>').join('')}${x.nuit ? '<i class="n"></i>' : ''}${x.alerts.length ? '<i class="a"></i>' : ''}</span></button>` }).join('')}</div>
-    <div class="legend" style="margin-top:14px"><span style="white-space:normal">Plus la case est foncée, plus la journée est longue</span><span><i class="dot"></i>repas</span><span><i class="dot" style="background:var(--mut)"></i>nuit</span><span><i class="dot" style="background:var(--bad)"></i>alerte</span><span><i class="dot" style="background:var(--cob)"></i>jour férié</span></div>
+    ${cells.map((d, i) => { const x = getDay(d), inM = d.slice(0, 7) === key; const a = x.worked ? 0.1 + 0.25 * Math.min(1, x.heures / maxDay) : 0
+      const g = x.worked ? Math.min(1, x.heures / (P.maxJour || 10)) : 0
+      const k = [x.repas ? 'repas' : '', x.nuit ? 'nuit' : '', x.alerts.length ? 'alerte' : '', x.ferie ? 'ferie' : ''].filter(Boolean).join(' ')
+      return `<button class="cell ${inM ? '' : 'out'} ${d === L.todayIso() ? 'now' : ''} ${x.ferie ? 'isFer' : ''} ${x.alerts.length ? 'isBad' : ''}" data-act="day" data-date="${d}" data-k="${k}" style="--d:${(ui.calDir || 0) < 0 ? 6 - (i % 7) + Math.floor(i / 7) : (i % 7) + Math.floor(i / 7)};--g:${g.toFixed(3)};${a ? `background:color-mix(in oklab,var(--cob) ${Math.round(a * 100)}%,var(--bg2))` : ''}" aria-label="${esc(L.fmtDateLong(d))}${x.worked ? ` : ${esc(fmtHM(x.heures))}` : ''}${x.repas ? `, ${x.repas} repas` : ''}${x.nuit ? `, ${esc(fmtHM(x.nuit))} de nuit` : ''}${x.alerts.length ? `, alerte : ${esc(x.alerts.join(', '))}` : ''}${x.ferie ? `, férié : ${esc(x.ferie)}` : ''}">
+        <span class="n">${+d.slice(8)}${x.ferie ? `<span class="mk mk-fer" title="Jour férié : ${esc(x.ferie)}">${icon('star')}<b>${esc(x.ferie)}</b></span>` : ''}</span>
+        <span class="h2">${x.worked ? esc(fmtHM(x.heures).replace(' h ', 'h')) : x.plan ? `<span class="mut">${esc(fmtHM(x.plan.heures).replace(' h ', 'h'))}</span>` : x.off ? '<span class="mut xs">repos</span>' : ''}</span>
+        <span class="ds">${x.repas ? `<span class="mk mk-repas" title="${x.repas} repas">${icon('meal')}<b>${x.repas}</b></span>` : ''}${x.nuit ? `<span class="mk mk-nuit" title="${esc(fmtHM(x.nuit))} de nuit">${icon('moon')}<b>${esc(fmtHM(x.nuit).replace(' h ', 'h'))}</b></span>` : ''}${x.alerts.length ? `<span class="mk mk-bad" title="${esc(x.alerts.join(' · '))}">${icon('warn')}<b>alerte</b></span>` : ''}</span>
+        ${x.worked ? '<span class="gauge" aria-hidden="true"></span>' : ''}</button>` }).join('')}</div>
+    ${(() => { const md = cells.filter((d) => d.slice(0, 7) === key).map(getDay)
+      const n = { repas: md.reduce((t, x) => t + x.repas, 0), nuit: md.filter((x) => x.nuit).length, alerte: md.filter((x) => x.alerts.length).length, ferie: md.filter((x) => x.ferie).length }
+      const chip = (k, cls, ic, label, count) => `<button class="lg ${cls}" data-act="calhi" data-k="${k}" aria-pressed="false"><span class="mk ${cls}">${icon(ic)}</span><span><b>${label}</b><small>${count}</small></span></button>`
+      return `<div class="calkey">
+      <div class="lg lg-dur"><span class="durSw"><i style="--g:.3"></i><i style="--g:.65"></i><i style="--g:1"></i></span><span><b>Durée</b><small>barre pleine = ${fmtN(P.maxJour || 10)} h (max. du jour)</small></span></div>
+      ${chip('repas', 'mk-repas', 'meal', 'Repas', `${n.repas} ce mois`)}
+      ${chip('nuit', 'mk-nuit', 'moon', 'Nuit', `${n.nuit} jour${n.nuit > 1 ? 's' : ''} avec heures de nuit`)}
+      ${chip('alerte', 'mk-bad', 'warn', 'Alerte', n.alerte ? `${n.alerte} jour${n.alerte > 1 ? 's' : ''} à vérifier` : 'aucune')}
+      ${chip('ferie', 'mk-fer', 'star', 'Jour férié', n.ferie ? `${n.ferie} ce mois` : 'aucun')}
+      </div><p class="xs mut" style="margin-top:8px">Touche une étiquette pour faire ressortir les jours concernés.</p>` })()}
   </section>`
 }
 
@@ -1441,6 +1453,7 @@ document.addEventListener('click', (ev) => {
     punch: punch,
     openPunchDay: () => openDay(punchState().date),
     wk: () => { const to = d.n === '0' ? L.mondayOf(L.todayIso()) : L.addDays(ui.weekOf, 7 * +d.n); ui.wkDir = to < ui.weekOf ? -1 : to > ui.weekOf ? 1 : 0; ui.weekOf = to; go('jours', false); ui.wkDir = 0 },
+    calhi: () => { const cal = $('.cal'), on = cal.dataset.hi === d.k; if (on) delete cal.dataset.hi; else cal.dataset.hi = d.k; document.querySelectorAll('.calkey [data-act=calhi]').forEach((b) => b.setAttribute('aria-pressed', String(!on && b.dataset.k === d.k))) },
     mo: () => { const to = d.n === '0' ? L.todayIso().slice(0, 7) : L.addMonths(ui.calMonth, +d.n); ui.calDir = to < ui.calMonth ? -1 : to > ui.calMonth ? 1 : 0; ui.calMonth = to; go('calendrier', false); ui.calDir = 0 },
     week: () => { ui.openWeek = d.key; location.hash = 'semaines' },
     month: () => { ui.calMonth = d.key; location.hash = 'calendrier' },

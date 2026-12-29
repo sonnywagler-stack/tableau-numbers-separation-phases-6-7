@@ -243,7 +243,45 @@ input[type=file].x{padding:8px 0;color:var(--mut)}
 .cell.now{box-shadow:inset 0 0 0 2px var(--cob)}
 .cell .n{font:500 12px var(--mono);color:var(--mut);display:flex;gap:4px;align-items:center;min-width:0}
 .cell .h2{font:800 16px/1 var(--display);letter-spacing:-.03em;white-space:nowrap}
-.cell .ds{display:flex;gap:3px;flex-wrap:wrap}.cell .ds i{width:6px;height:6px;border-radius:50%;background:var(--ink)}.cell .ds i.n{background:var(--mut)}.cell .ds i.a{background:var(--bad)}
+.cell .ds{display:flex;gap:3px;flex-wrap:wrap;min-height:18px}
+/* Calendrier : une couleur + une icône + un mot par info, lisibles quel que soit l'accent choisi */
+:root{--mRepas:#3ccfb8;--mNuit:#a89bff;--mBad:#ff6b78;--mFer:#ffc94d;--mFerInk:#1a1406}
+:root[data-look=light]{--mRepas:#08786b;--mNuit:#4b39d4;--mBad:#c8102e;--mFer:#f2b51d;--mFerInk:#2a1d00}
+.mk-repas{--c:var(--mRepas)}.mk-nuit{--c:var(--mNuit)}.mk-bad{--c:var(--mBad)}.mk-fer{--c:var(--mFer)}
+.mk{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 4px;border-radius:999px;font:700 10.5px/1 var(--body);color:var(--c);background:color-mix(in oklab,var(--c) 16%,var(--bg));border:1px solid color-mix(in oklab,var(--c) 55%,transparent);white-space:nowrap;max-width:100%;overflow:hidden}
+.mk .ic{width:11px;height:11px;stroke-width:2.4}
+.mk b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.mk.mk-fer{background:var(--c);color:var(--mFerInk);border-color:var(--c)}
+.cell .n .mk-fer{margin-left:auto;height:17px}
+.cell .n{justify-content:flex-start}
+.cell.isFer{border-color:color-mix(in oklab,var(--mFer) 70%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--mFer) 45%,transparent)}
+.cell.isBad{border-color:color-mix(in oklab,var(--mBad) 75%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--mBad) 50%,transparent)}
+.cell.now{box-shadow:inset 0 0 0 2px var(--cob)}
+.cell .gauge{position:absolute;left:8px;right:8px;bottom:5px;height:4px;border-radius:4px;background:color-mix(in oklab,var(--ink) 12%,transparent);overflow:hidden;pointer-events:none}
+.cell .gauge::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--g,0) * 100%);border-radius:4px;background:var(--cob)}
+.cell{padding-bottom:13px}
+/* Légende = étiquettes cliquables qui font ressortir les jours */
+.calkey{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:16px}
+.lg{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:border-color .2s,background .2s,transform .3s var(--ease)}
+.lg>span:last-child{display:flex;flex-direction:column;line-height:1.2}
+.lg b{font:700 13px var(--body)}.lg small{font-size:11.5px;color:var(--mut)}
+.lg .mk{width:28px;height:28px;padding:0;justify-content:center;flex:none}.lg .mk .ic{width:15px;height:15px}
+.lg:hover{border-color:color-mix(in oklab,var(--c,var(--line2)) 60%,transparent)}
+.lg[aria-pressed=true]{border-color:var(--c);background:color-mix(in oklab,var(--c) 12%,var(--bg2))}
+.lg-dur{cursor:default}
+.lg-dur .durSw{display:flex;flex-direction:column;gap:3px;width:28px;flex:none}
+.lg-dur .durSw i{display:block;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--cob) calc(var(--g) * 100%),color-mix(in oklab,var(--ink) 12%,transparent) 0)}
+.cal[data-hi] .cell{opacity:.22;filter:saturate(.4)}
+.cal[data-hi=repas] .cell[data-k~=repas],.cal[data-hi=nuit] .cell[data-k~=nuit],.cal[data-hi=alerte] .cell[data-k~=alerte],.cal[data-hi=ferie] .cell[data-k~=ferie]{opacity:1;filter:none}
+.cal[data-hi=repas] .cell[data-k~=repas]{box-shadow:inset 0 0 0 2px var(--mRepas)}
+.cal[data-hi=nuit] .cell[data-k~=nuit]{box-shadow:inset 0 0 0 2px var(--mNuit)}
+.cal[data-hi=alerte] .cell[data-k~=alerte]{box-shadow:inset 0 0 0 2px var(--mBad)}
+.cal[data-hi=ferie] .cell[data-k~=ferie]{box-shadow:inset 0 0 0 2px var(--mFer)}
+.cal .cell{transition:opacity .3s,filter .3s,border-color .2s,transform .3s var(--ease)}
+@media(max-width:600px){
+  .cell .mk{height:14px;width:14px;padding:0;justify-content:center;border-radius:50%}.cell .mk b{display:none}.cell .mk .ic{width:9px;height:9px}
+  .cell .n .mk-fer{height:14px}.cell .gauge{left:4px;right:4px;bottom:3px;height:3px}.cell{padding-bottom:9px}
+  .calkey{grid-template-columns:1fr 1fr}.lg{padding:8px 10px;gap:8px}}
 @media(max-width:600px){.cell{border-radius:10px;padding:4px 5px}.cell .h2{font-size:12px}.cal{gap:3px}.cell .n{font-size:10px}}
 
 /* tableaux */
@@ -524,3 +562,6 @@ input[type=file].x::file-selector-button:hover{background:var(--bg4)}
 .tabs a.ext span{transition:transform .3s var(--spring);display:inline-block}
 .tabs a.ext:hover span{transform:translate(2px,-2px)}
 @media (max-width:700px){.bnav a,.bnav button{font-size:10.5px}.bnav [data-sheet]{color:var(--cobInk)}}
+@media(max-width:600px){.cal .cell{padding-bottom:9px}}
+.cell .h2{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.cell .h2 .xs{font-size:9px}}
