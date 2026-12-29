@@ -565,3 +565,19 @@ input[type=file].x::file-selector-button:hover{background:var(--bg4)}
 @media(max-width:600px){.cal .cell{padding-bottom:9px}}
 .cell .h2{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.cell .h2 .xs{font-size:9px}}
+/* Étiquettes partout : mêmes couleurs que le calendrier */
+.mk.big{height:auto;min-height:26px;padding:4px 10px 4px 7px;gap:6px;font-size:12.5px;white-space:normal;line-height:1.3;border-radius:10px}
+.mk.big .ic{width:14px;height:14px}
+.mk.dot1{width:18px;height:18px;padding:0;justify-content:center;border-radius:50%;vertical-align:-4px}
+.mk.dot1 b{display:none}
+.drow .mk{margin-left:5px;vertical-align:-3px}
+@media(max-width:520px){.drow .mk:not(.dot1) b{display:none}.drow .mk:not(.dot1){width:18px;padding:0;justify-content:center;border-radius:50%}}
+.legend .mk{height:16px;padding:0 5px 0 3px}.legend .mk.dot1{width:16px;height:16px;padding:0}
+.track .meal.on{background:var(--mRepas);border-color:var(--mRepas)}
+.track .night{background:color-mix(in oklab,var(--mNuit) 22%,transparent)}
+.dcard .tags .mk{height:22px;padding:0 8px 0 6px;font-size:11.5px}.dcard .tags .mk .ic{width:12px;height:12px}
+.dcard.isBad{border-color:color-mix(in oklab,var(--mBad) 70%,transparent)}
+.dcard.isFer{border-color:color-mix(in oklab,var(--mFer) 75%,transparent)}
+.dcard.isFer.isBad{border-color:color-mix(in oklab,var(--mBad) 70%,transparent)}
+.item summary .mk{height:22px;padding:0 8px 0 6px;font-size:11.5px}
+@media(max-width:520px){.drow,.axis{grid-template-columns:68px minmax(0,1fr) 58px}.drow .mk.dot1{width:15px;height:15px;margin-left:3px}.drow .mk.dot1 .ic{width:9px;height:9px}}

@@ -165,13 +165,20 @@ function dayRow(d) {
   const meals = (d.worked || d.plan) ? [11, 18].map((h) => `<i class="meal ${(h === 11 && d.midi) || (h === 18 && d.soir) ? 'on' : ''}" style="left:${pos(h)}%"></i>`).join('') : ''
   const hrs = d.worked ? fmtHM(d.heures) : d.plan ? `(${fmtHM(d.plan.heures)})` : d.off ? esc(d.entry.type) : '—'
   return `<button class="drow ${today ? 'today' : ''}" data-act="day" data-date="${d.date}" aria-label="${esc(cap1(L.fmtDateLong(d.date)))} : ${d.worked ? esc(fmtHM(d.heures)) : 'non pointée'}">
-    <span><b>${L.DAY_SHORT[L.weekday(d.date) - 1]}</b> <span class="mut xs">${L.fmtDate(d.date).slice(0, 2)}</span>${d.ferie ? `<span class="fer" title="${esc(d.ferie)}">férié</span>` : ''}</span>
+    <span><b>${L.DAY_SHORT[L.weekday(d.date) - 1]}</b> <span class="mut xs">${L.fmtDate(d.date).slice(0, 2)}</span>${d.ferie ? `<span class="mk mk-fer dot1" title="${esc(`Jour férié : ${d.ferie}`)}">${icon('star')}</span>` : ''}${d.alerts.length ? `<span class="mk mk-bad dot1" title="${esc(d.alerts.join(' · '))}">${icon('warn')}</span>` : ''}</span>
     <span class="track"><i class="night" style="left:${pos(P.nuitDebut)}%;right:0"></i>${blk}${meals}${today ? (() => { const n = new Date(), h = n.getHours() + n.getMinutes() / 60; return `<i class="now" style="left:${pos(h < 6 ? h + 24 : h)}%"></i>` })() : ''}</span>
     <span class="hrs ${d.worked ? '' : 'mut'}">${hrs}</span></button>`
 }
 const axis = () => `<div class="axis" aria-hidden="true"><span></span><div><span>6h</span><span>12h</span><span>18h</span><span>0h</span><span>6h</span></div><span></span></div>`
 const tierTag = (p) => `<span class="tag t${p}">${esc(L.palierLabel(p, P))}</span>`
 const goalW = () => num(prefs.goalWeek), goalM = () => num(prefs.goalMonth)
+// étiquettes : même couleur + même icône partout (vert = repas, violet = nuit, rouge = alerte, jaune = férié)
+const mk = (cls, ic, txt, title, big) => `<span class="mk ${cls} ${big ? 'big' : ''}"${title ? ` title="${esc(title)}"` : ''}>${icon(ic)}<b>${txt}</b></span>`
+const mkRepas = (n, detail, big) => mk('mk-repas', 'meal', `${n} repas${detail ? ` ${detail}` : ''}`, '', big)
+const mealWhen = (d) => d.midi && d.soir ? '(11h + 18h)' : d.midi ? '(11h)' : '(18h)'
+const mkNuit = (h, big) => mk('mk-nuit', 'moon', `${esc(fmtHM(h))} de nuit`, 'Heures entre 22 h et 7 h', big)
+const mkBad = (txt, big) => mk('mk-bad', 'warn', esc(txt), '', big)
+const mkFer = (name, big) => mk('mk-fer', 'star', esc(name || 'férié'), name ? `Jour férié : ${name}` : 'Jour férié', big)
 
 function bars(items, max, onAct) {
   // items : [{label, value, parts:[[valeur, couleur]], key}]
@@ -414,7 +421,7 @@ function vApercu() {
     <div class="panel">
       <h2>Jour par jour</h2>
       <div class="week">${w.days.map(dayRow).join('')}</div>${axis()}
-      <div class="legend" style="margin-top:10px"><span><i class="dot"></i>pointé</span><span><i class="dot" style="background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 4px)"></i>prévu</span><span><i class="dot" style="background:var(--cob)"></i>repas compté</span><span><i class="dot" style="background:color-mix(in oklab,var(--ink) 14%,transparent)"></i>heures de nuit</span></div>
+      <div class="legend" style="margin-top:10px"><span><i class="dot"></i>pointé</span><span><i class="dot" style="background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 4px)"></i>prévu</span><span><i class="dot" style="background:var(--mRepas)"></i>repas compté</span><span><i class="dot" style="background:color-mix(in oklab,var(--mNuit) 45%,transparent)"></i>heures de nuit</span><span><span class="mk mk-fer dot1">${icon('star')}</span>jour férié</span><span><span class="mk mk-bad dot1">${icon('warn')}</span>alerte</span></div>
     </div>
     </div>
     <div class="grid" style="align-content:start">
@@ -425,7 +432,7 @@ function vApercu() {
           : ps.state === 'done' ? `<p class="sm mut">${esc(ps.e.arr)} → ${esc(ps.e.dep)}</p><div class="timer">${esc(fmtHM(ps.day.heures))}</div>`
           : `<p class="sm mut">Pas encore pointé aujourd'hui</p><div class="timer dim">0 h 00</div>`}
         </div>
-        ${ps.day.worked ? `<div class="chips" style="margin-top:12px">${ps.day.repas ? `<span class="tag">${ps.day.repas} repas${ps.day.midi && ps.day.soir ? ' (11h + 18h)' : ps.day.midi ? ' (11h)' : ' (18h)'}</span>` : ''}${ps.day.pause ? `<span class="tag">pause ${ps.day.pause} min retirée</span>` : ''}${ps.day.nuit ? `<span class="tag">${esc(fmtHM(ps.day.nuit))} de nuit</span>` : ''}${ps.day.alerts.map((a) => `<span class="tag bad">${esc(a)}</span>`).join('')}</div>` : ''}
+        ${ps.day.worked ? `<div class="chips" style="margin-top:12px">${ps.day.ferie ? mkFer(ps.day.ferie, 1) : ''}${ps.day.repas ? mkRepas(ps.day.repas, mealWhen(ps.day), 1) : ''}${ps.day.pause ? `<span class="tag">pause ${ps.day.pause} min retirée</span>` : ''}${ps.day.nuit ? mkNuit(ps.day.nuit, 1) : ''}${ps.day.alerts.map((a) => mkBad(a, 1)).join('')}</div>` : ''}
         <div class="row" style="margin-top:16px"><button class="btn pri" data-act="punch" type="button">${icon('clock')}${ps.state === 'idle' ? "Pointer l'arrivée" : ps.state === 'on' ? 'Pointer le départ' : 'Modifier la journée'}</button><button class="btn" data-act="day" data-date="${ps.date}" type="button">Saisir à la main</button></div>
       </div>
       ${forecastPanel(true)}
@@ -487,7 +494,7 @@ function forecastPanel(compact) {
     <p class="sm" style="margin-top:4px">≈ <b>${esc(fmtEur(f.net))}</b> net</p>
     <div class="kv" style="margin-top:12px">${[['Salaire de base', fmtEur(f.baseBrut)], ['Heures sup', `${fmtEur(f.m.hsBrut)} · ${fmtHM(f.m.hs)}`], ['Repas', `${fmtEur(f.m.repasBrut)} · ${f.m.repas}`], ...(f.m.ferieBrut ? [['1er mai', fmtEur(f.m.ferieBrut)]] : [])].map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val sm">${esc(v)}</p></div>`).join('')}</div>
     <p class="xs mut" style="margin-top:10px">${esc(fmtHM(f.real?.heures || 0))} déjà faites${f.restantH > 0.01 ? ` + ${esc(fmtHM(f.restantH))} prévues au planning` : ''} · ${esc(fmtHM(f.m.heures))} sur le mois.${f.sansPlan.length ? ` Rien de saisi pour ${f.sansPlan.length > 1 ? 'les semaines du' : 'la semaine du'} ${f.sansPlan.map(L.fmtDate).join(', ')} : ajoute tes heures ou ton planning pour une estimation juste.` : ''}</p>
-    ${fer.length ? `<div class="list" style="margin-top:10px">${fer.map((d) => `<p class="xs"><span class="fer">férié</span> ${esc(d.ferieInfo)}</p>`).join('')}</div>` : ''}
+    ${fer.length ? `<div class="list" style="margin-top:10px">${fer.map((d) => `<p class="xs">${mkFer(d.ferie)} ${esc(d.ferieInfo)}</p>`).join('')}</div>` : ''}
     ${compact ? '' : `<p class="xs mut" style="margin-top:8px">Base ${esc(fmtN(P.base))} h × 52 / 12 au taux de ${esc(fmtEur(P.taux))}. Le net dépend de tes cotisations exactes : compare avec ta fiche.</p>`}
   </div>`
 }
@@ -520,7 +527,7 @@ function checksHtml(todo) {
     : x.k === 'nextplan' ? `<button class="btn sm2 pri" data-act="photo">${icon('cam')}Photo du planning</button>`
     : x.k === 'ferie' ? `<button class="btn sm2" data-act="day" data-date="${esc(x.d)}">Voir la journée</button>`
     : `<button class="btn sm2" data-act="photo">Photo de la fiche</button><button class="btn sm2" data-act="goMois">Saisir le montant</button>`
-  return `<div class="list" style="margin-top:12px">${shown.map((x) => `<div class="check-item"><i class="dot" style="background:${x.k === 'nextplan' ? 'var(--cob)' : x.k === 'ferie' ? 'var(--t1)' : 'var(--t2)'}"></i><span class="sm" style="flex:1;min-width:12em">${esc(x.t)}</span><span class="row" style="gap:6px">${btns(x)}</span></div>`).join('')}</div>
+  return `<div class="list" style="margin-top:12px">${shown.map((x) => `<div class="check-item"><i class="dot" style="background:${x.k === 'nextplan' ? 'var(--cob)' : x.k === 'ferie' ? 'var(--mFer)' : 'var(--t2)'}"></i><span class="sm" style="flex:1;min-width:12em">${esc(x.t)}</span><span class="row" style="gap:6px">${btns(x)}</span></div>`).join('')}</div>
     <div class="row" style="margin-top:10px">${plans.length > 1 ? `<button class="btn pri sm2" data-act="chkAllDone">Tout pointer comme prévu (${plans.length})</button>` : ''}${todo.length > 5 ? `<button class="btn sm2" data-act="chkMore">${ui.allChecks ? 'Voir moins' : `Voir les ${todo.length}`}</button>` : ''}</div>`
 }
 async function resolvePlans(dates, how) {
@@ -536,13 +543,14 @@ function dayCard(d) {
   const today = d.date === L.todayIso()
   const tags = []
   if (d.worked) {
-    if (d.repas) tags.push(`<span class="tag">${d.repas} repas</span>`)
-    if (d.nuit) tags.push(`<span class="tag">nuit ${esc(fmtHM(d.nuit))}</span>`)
+    if (d.repas) tags.push(mkRepas(d.repas))
+    if (d.nuit) tags.push(mkNuit(d.nuit))
     if (d.tips && prefs.tips) tags.push(`<span class="tag">${esc(fmtEur(d.tips))}</span>`)
-    if (d.alerts.length) tags.push('<span class="tag bad">alerte</span>')
+    if (d.alerts.length) tags.push(mk('mk-bad', 'warn', 'alerte', d.alerts.join(' · ')))
   } else if (d.plan) tags.push('<span class="tag">à pointer</span>')
+  if (d.ferie) tags.unshift(mkFer(d.ferie))
   if (d.entry.rem) tags.push('<span class="tag">note</span>')
-  return `<button class="dcard ${today ? 'today' : ''} ${!d.worked && d.plan ? 'plan' : ''}" data-act="day" data-date="${d.date}" type="button">
+  return `<button class="dcard ${d.alerts.length ? 'isBad' : ''} ${d.ferie ? 'isFer' : ''} ${today ? 'today' : ''} ${!d.worked && d.plan ? 'plan' : ''}" data-act="day" data-date="${d.date}" type="button">
     <span class="row between"><b style="text-transform:capitalize">${esc(L.dayName(d.date))}</b><span class="xs mut tnum">${L.fmtDate(d.date)}</span></span>
     ${d.worked ? `<span class="mid">${esc(fmtHM(d.heures))}</span><span class="sm mut tnum">${esc(d.entry.arr)} → ${esc(d.entry.dep)}</span>`
       : d.plan ? `<span class="mid mut">${esc(fmtHM(d.plan.heures))}</span><span class="sm mut tnum">prévu ${esc(d.entry.planArr)} → ${esc(d.entry.planDep)}</span>`
@@ -563,7 +571,7 @@ function vJours() {
     <button class="btn" data-act="copyPrev">${icon('copy')}Reprendre le planning précédent</button>
   </section>
   ${q ? `<section class="panel"><h3>${found.length} résultat(s)</h3><div class="list" style="margin-top:12px">${found.map(([d, e]) => `<button class="btn" style="justify-content:flex-start;height:auto;padding:10px 14px;text-align:left" data-act="day" data-date="${esc(d)}"><b style="text-transform:capitalize">${esc(L.fmtDateLong(d))}</b>&nbsp;<span class="mut sm">${esc([e.arr && e.dep ? `${e.arr} → ${e.dep}` : '', e.type, e.rem].filter(Boolean).join(' · '))}</span></button>`).join('') || '<p class="mut">Aucune journée ne correspond.</p>'}</div></section>` : ''}
-  <section class="row" style="margin-bottom:12px">${tierTag(w.palier)}<span class="tag">${esc(fmtHM(w.heures))}${w.override ? ' (total saisi)' : ''}</span>${w.repas ? `<span class="tag">${w.repas} repas</span>` : ''}${w.totalBrut ? `<span class="tag">${esc(fmtEur(w.totalBrut))} brut</span>` : ''}</section>
+  <section class="row" style="margin-bottom:12px">${tierTag(w.palier)}<span class="tag">${esc(fmtHM(w.heures))}${w.override ? ' (total saisi)' : ''}</span>${w.repas ? mkRepas(w.repas) : ''}${w.nuit ? mkNuit(w.nuit) : ''}${w.days.some((d) => d.ferie) ? mkFer(w.days.filter((d) => d.ferie).map((d) => d.ferie).join(', ')) : ''}${w.alerts.length ? mk('mk-bad', 'warn', 'alerte', w.alerts.join(' · ')) : ''}${w.totalBrut ? `<span class="tag">${esc(fmtEur(w.totalBrut))} brut</span>` : ''}</section>
   ${w.override ? `<p class="sm" style="margin-bottom:12px;color:var(--t2)">Cette semaine utilise le total saisi (${esc(fmtHM(w.heures))}) au lieu du détail jour par jour (${esc(fmtHM(w.heuresAuto))}). Change-le dans Semaines.</p>` : ''}
   <section class="row" style="margin-bottom:12px"><div class="chips" role="group" aria-label="Affichage"><button class="chip" data-act="view" data-v="cards" aria-pressed="${!ui.quick}">Cartes</button><button class="chip" data-act="view" data-v="quick" aria-pressed="${!!ui.quick}">Saisie rapide</button></div></section>
   ${ui.quick ? quickTable(w) : `<section class="days ${reduce ? '' : 'deal'}" data-dir="${ui.wkDir || 0}">${w.days.map((d, i) => dayCard(d).replace('<button class="dcard', `<button style="--n:${i}" class="dcard`)).join('')}</section>`}`
@@ -652,7 +660,7 @@ function vSemaines() {
   <section class="list">${list.length ? list.map((w) => {
     const e = w.entry
     return `<details class="item" ${ui.openWeek === w.lundi ? 'open' : ''} data-week="${w.lundi}">
-      <summary><span><b class="tnum">${L.fmtDate(w.lundi)} → ${L.fmtDate(w.dimanche)}</b> <span class="mut sm">${w.jours} jour(s)${w.override ? ' · total saisi' : ''}</span><br><span class="row" style="margin-top:6px">${tierTag(w.palier)}${w.repas ? `<span class="tag">${w.repas} repas</span>` : ''}${w.alerts.length ? '<span class="tag bad">alerte</span>' : ''}</span></span>
+      <summary><span><b class="tnum">${L.fmtDate(w.lundi)} → ${L.fmtDate(w.dimanche)}</b> <span class="mut sm">${w.jours} jour(s)${w.override ? ' · total saisi' : ''}</span><br><span class="row" style="margin-top:6px">${tierTag(w.palier)}${w.repas ? mkRepas(w.repas) : ''}${w.nuit ? mkNuit(w.nuit) : ''}${w.days.some((d) => d.ferie) ? mkFer(w.days.filter((d) => d.ferie).map((d) => d.ferie).join(', ')) : ''}${w.alerts.length ? mk('mk-bad', 'warn', 'alerte', w.alerts.join(' · ')) : ''}</span></span>
         <span style="text-align:right"><span class="mid">${esc(fmtHM(w.heures))}</span><br><span class="sm mut">${esc(fmtEur(w.totalBrut))} brut</span></span>
         <span class="wbar" aria-hidden="true">${(() => { const top = P.p2 + 5, seg = [[0, Math.min(w.heures, P.base), 't0'], [P.base, Math.min(w.heures, P.p1), 't1'], [P.p1, Math.min(w.heures, P.p2), 't2'], [P.p2, w.heures, 't3']].filter(([a, b]) => b > a); return seg.map(([a, b, t], i) => `<i class="${t}" style="left:${(a / top) * 100}%;width:${(Math.min(b, top) - a) / top * 100}%;--j:${i}"></i>`).join('') + [P.base, P.p1, P.p2].map((h) => `<b style="left:${(h / top) * 100}%"></b>`).join('') })()}</span></summary>
       <div class="body">
@@ -661,7 +669,7 @@ function vSemaines() {
         <div class="kv" style="margin-top:12px">
           ${[['Heures normales', fmtHM(Math.min(w.heures, P.base))], [`+${Math.round(P.r1 * 100)} %`, fmtHM(w.h1)], [`+${Math.round(P.r2 * 100)} %`, fmtHM(w.h2)], [`+${Math.round(P.r3 * 100)} %`, fmtHM(w.h3)], ['Heures sup (brut)', fmtEur(w.brut)], ['Repas', `${w.repas} · ${fmtEur(w.repasBrut)}`], ['Heures de nuit', fmtHM(w.nuit)], ['Fins après minuit', String(w.minuit)]].map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val">${esc(v)}</p></div>`).join('')}
         </div>
-        ${w.alerts.length ? `<div class="list" style="margin-top:12px">${w.alerts.map((a) => `<p class="sm" style="color:var(--bad)">${esc(a)}</p>`).join('')}</div>` : ''}
+        ${w.alerts.length ? `<div class="list" style="margin-top:12px">${w.alerts.map((a) => `<p>${mkBad(a, 1)}</p>`).join('')}</div>` : ''}
         <h3 style="margin-top:18px">Corriger la semaine</h3>
         <p class="xs mut" style="margin-top:4px">Laisse vide pour utiliser le détail jour par jour (${esc(fmtHM(w.heuresAuto))}, ${w.repasAuto} repas).</p>
         <div class="grid g4" style="margin-top:10px">
@@ -697,7 +705,7 @@ function vMois() {
         ${m.ecart != null && m.ecart < -0.5 ? `<button class="btn danger" data-act="lettre" data-key="${m.key}">${icon('send')}Lettre de réclamation</button>` : ''}
       </div>
       ${m.entry.fiche ? `<div class="zone sm" style="margin-top:12px"><b>Fiche archivée</b> <span class="mut">· lue le ${esc(L.fmtDate(m.entry.fiche.lu || ''))}</span><br>${[m.entry.fiche.hs !== '' && m.entry.fiche.hs != null ? `heures sup payées ${fmtEur(m.entry.fiche.hs)}${m.entry.fiche.hsN ? ` (${show(m.entry.fiche.hsN)} h)` : ''}` : '', m.entry.fiche.repas !== '' && m.entry.fiche.repas != null ? `repas payés ${fmtEur(m.entry.fiche.repas)}` : '', m.entry.duAuMoment != null && Math.abs(m.entry.duAuMoment - m.totalBrut) > 0.5 ? `dû au moment de la lecture ${fmtEur(m.entry.duAuMoment)}, maintenant ${fmtEur(m.totalBrut)}` : ''].filter(Boolean).map(esc).join(' · ')}${m.entry.preuve && S.proofs[m.entry.preuve] ? ` · <a href="#preuves">voir la photo</a>` : ''}</div>` : ''}
-      ${m.feries.length ? `<div class="list" style="margin-top:10px">${m.feries.map((d) => `<p class="xs"><span class="fer">férié</span> ${esc(cap1(L.fmtDateLong(d.date)))} · ${esc(d.ferieInfo)}</p>`).join('')}</div>` : ''}
+      ${m.feries.length ? `<div class="list" style="margin-top:10px">${m.feries.map((d) => `<p class="xs">${mkFer(d.ferie)} ${esc(cap1(L.fmtDateLong(d.date)))} · ${esc(d.ferieInfo)}</p>`).join('')}</div>` : ''}
       <p class="xs mut" style="margin-top:8px">≈ ${esc(fmtEur(m.totalNet))} net estimé</p>
     </div>` }).join('') : '<div class="empty">Aucun mois pour l’instant.</div>'}</section>`
 }
@@ -932,8 +940,8 @@ function updateCalc() {
   const newWeek = w.override ? null : L.round2(w.heures - getDay(draft.date).heures + d.heures)
   box.innerHTML = bad ? '<p style="color:var(--bad)">Écris l’heure comme 14h30, 14:30 ou 1430.</p>'
     : d.worked ? `<p class="label">Calcul automatique</p><div class="row" style="margin-top:6px;align-items:baseline"><span class="mid">${esc(fmtHM(d.heures))}</span>
-      <span class="tag">${d.repas ? `${d.repas} repas${d.midi && d.soir ? ' (11h + 18h)' : d.midi ? ' (11h)' : ' (18h)'}` : 'pas de repas'}</span>${d.pause ? `<span class="tag">− ${d.pause} min de pause${draft.pauseMin !== '' ? ' (notée)' : !d.repas ? ' (dès 6 h)' : ''}</span>` : ''}${d.nuit ? `<span class="tag">${esc(fmtHM(d.nuit))} de nuit</span>` : ''}</div>
-      ${d.alerts.map((a) => `<p class="sm" style="color:var(--bad);margin-top:6px">${esc(a)}</p>`).join('')}
+      ${d.ferie ? mkFer(d.ferie, 1) : ''}${d.repas ? mkRepas(d.repas, mealWhen(d), 1) : '<span class="tag">pas de repas</span>'}${d.pause ? `<span class="tag">− ${d.pause} min de pause${draft.pauseMin !== '' ? ' (notée)' : !d.repas ? ' (dès 6 h)' : ''}</span>` : ''}${d.nuit ? mkNuit(d.nuit, 1) : ''}</div>
+      ${d.alerts.map((a) => `<p style="margin-top:6px">${mkBad(a, 1)}</p>`).join('')}
       ${newWeek != null ? `<p class="sm mut" style="margin-top:8px">Ta semaine passe à <b style="color:var(--ink)">${esc(fmtHM(newWeek))}</b> · ${esc(L.palierLabel(L.computeHS(newWeek, P).palier, P))}</p>` : ''}`
     : `<p class="sm mut">${d.off ? `${esc(draft.type)} : la journée ne compte pas dans les heures.` : d.plan ? `Prévu : ${esc(fmtHM(d.plan.heures))}, ${d.plan.repas} repas. Tape l’arrivée et le départ réels une fois la journée faite.` : 'Tape une arrivée et un départ, ou choisis un horaire habituel.'}</p>`
   const save = document.querySelector('[data-act="saveDay"]'); if (save) save.disabled = bad
