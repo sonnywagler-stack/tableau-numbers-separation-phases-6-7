@@ -1,11 +1,23 @@
 # tableau-numbers-separation-phases-6-7
 
-Aurora : site de suivi des heures et des repas (convention HCR), relié à un Google Sheet.
+Aurora : site de suivi des heures et des repas (convention HCR).
 
 - `index.html`, `style.css` : la page
-- `js/logic.js` : calcul des heures, pauses, heures sup, repas, semaines et mois
+- `js/logic.js` : calcul des heures, pauses, heures sup, compteurs, repas, semaines et mois
 - `js/store.js` : stockage des données
-- `js/app.js` : interface et synchronisation avec le Google Sheet
+- `js/app.js` : interface
 - `js/lenis.min.js` : défilement fluide (Lenis, licence MIT)
+- `js/vendor/` : pdf.js (licence Apache 2.0) pour lire les PDF
+- `manifest.webmanifest`, `sw.js`, `icons/` : appli installable et utilisable hors ligne
 
-Ouvre `index.html` dans un navigateur pour voir le site.
+## Deux façons de l'utiliser
+
+**Dans claude.ai** : les données sont dans ton compte, et en plus il y a la lecture des photos et PDF, l'assistant et la synchro avec le Google Sheet.
+
+**Sans Claude** (GitHub Pages ou n'importe quel hébergement de fichiers) : tout le suivi marche, les données restent dans le navigateur de l'appareil.
+1. Dans la version Claude : Réglages → « Télécharger une sauvegarde ».
+2. Ouvre le site sans Claude, puis « Importer ma sauvegarde ».
+3. Sur iPhone : Safari → Partager → « Sur l'écran d'accueil ».
+4. Télécharge une sauvegarde de temps en temps : si tu effaces les données du navigateur, elles sont perdues.
+
+Aucune donnée personnelle n'est dans ce dépôt : seulement le code.
