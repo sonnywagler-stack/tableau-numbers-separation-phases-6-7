@@ -9,6 +9,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@700;800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aurora">
+<meta name="theme-color" content="#0e1015">
 <link rel="stylesheet" href="style.css">
 <script src="js/lenis.min.js" defer></script>
 </head>
@@ -16,7 +23,7 @@
 <header class="strip">
   <div class="wrap bar">
     <a class="brand" href="#apercu"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="var(--cob)"/><path d="M16 8v8.5l5.5 3.5" fill="none" stroke="var(--onCob)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Aurora <span>Suivi d'heures HCR</span></a>
-    <div class="row"><span id="clock" class="hud" aria-hidden="true"></span><span id="sync" class="sync"><i></i><span>Chargement…</span></span><button id="cmdBtn" class="kbd" type="button" aria-label="Rechercher ou lancer une action"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="lbl">Rechercher</span><kbd id="cmdKey">Ctrl K</kbd></button><button id="photoBtn" class="kbd" type="button" aria-label="Ajouter une photo : planning, pointage ou fiche de paie"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl">Photo</span></button><button id="newDay" class="btn light" type="button">Saisir une journée</button></div>
+    <div class="row"><span id="clock" class="hud" aria-hidden="true"></span><span id="sync" class="sync"><i></i><span>Chargement…</span></span><button id="cmdBtn" class="kbd" type="button" aria-label="Rechercher ou lancer une action"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="lbl">Rechercher</span><kbd id="cmdKey">Ctrl K</kbd></button><button id="photoBtn" class="kbd needs-claude" type="button" aria-label="Ajouter une photo : planning, pointage ou fiche de paie"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl">Photo</span></button><button id="newDay" class="btn light" type="button">Saisir une journée</button></div>
   </div>
 </header>
 <div class="tabsbar">

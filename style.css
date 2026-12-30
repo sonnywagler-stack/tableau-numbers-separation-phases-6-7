@@ -591,3 +591,5 @@ input[type=file].x::file-selector-button:hover{background:var(--bg4)}
 .cbar b span{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font:600 10.5px var(--mono);color:var(--mut);white-space:nowrap}
 .cell .recup{color:var(--mCpt);font-weight:700}
 h3 .ic{width:16px;height:16px;vertical-align:-3px;color:var(--mCpt)}
+/* version sans Claude : on cache ce qui a besoin de Claude */
+body.solo .needs-claude{display:none!important}

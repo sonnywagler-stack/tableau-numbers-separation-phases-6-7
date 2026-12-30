@@ -139,3 +139,16 @@ export const sampleError = (code) => ({
 
 // adresse d'une photo de preuve : identifiant d'envoi, ou adresse déjà complète
 export const photoUrl = (p) => !p ? '' : /^(data:image\/|blob:|\/_blob\/|https:\/\/)/.test(p) ? p : `/_blob/${encodeURIComponent(p)}`
+
+// ---------- fichiers des preuves quand le site tourne seul (hors de claude.ai) : gardés dans ce navigateur
+const IDB_NAME = 'aurora-fichiers'
+const idb = () => new Promise((ok, ko) => {
+  if (!('indexedDB' in self)) { ko(new Error('idb')); return }
+  const r = indexedDB.open(IDB_NAME, 1)
+  r.onupgradeneeded = () => r.result.createObjectStore('f')
+  r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error)
+})
+const tx = async (mode, fn) => { const db = await idb(); return new Promise((ok, ko) => { const t = db.transaction('f', mode), req = fn(t.objectStore('f')); t.oncomplete = () => ok(req?.result); t.onerror = () => ko(t.error) }) }
+export const saveLocalFile = (id, blob) => tx('readwrite', (s) => s.put(blob, id))
+export const getLocalFile = (id) => tx('readonly', (s) => s.get(id)).catch(() => null)
+export const localFileIds = () => tx('readonly', (s) => s.getAllKeys()).catch(() => [])

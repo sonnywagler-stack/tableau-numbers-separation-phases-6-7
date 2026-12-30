@@ -1,5 +1,7 @@
 import * as L from './logic.js'
-import { createStore, cap, offerDownload, sampleError, photoUrl } from './store.js'
+import { createStore, cap, offerDownload, sampleError, photoUrl, saveLocalFile, getLocalFile, localFileIds } from './store.js'
+// le site tourne seul (GitHub Pages, écran d'accueil…) quand il n'est pas ouvert dans claude.ai
+const standalone = () => !window.claude?.use
 
 {
 // ---------------------------------------------------------------- outils
@@ -395,6 +397,10 @@ function watchReveals() {
 function tickClock() { const n = new Date(), oc = $('#outroClock'); if (oc) oc.textContent = `Chambéry · ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; const el = $('#clock'); if (el) el.textContent = `${L.DAY_SHORT[(n.getDay() + 6) % 7]} ${String(n.getDate()).padStart(2, '0')}.${String(n.getMonth() + 1).padStart(2, '0')} · ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}` }
 tickClock(); setInterval(tickClock, 15000)
 
+function soloWelcome() {
+  if (!standalone() || Object.keys(S.days).length) return ''
+  return `<section class="panel" style="border-color:var(--cob)"><h2>Bienvenue sur ta version sans Claude</h2><p class="sm" style="margin-top:6px">Tes données restent dans ce navigateur. Pour retrouver ton suivi, importe la sauvegarde téléchargée depuis la version Claude (Réglages → Télécharger une sauvegarde).</p><div class="row" style="margin-top:12px"><button class="btn pri" data-act="restore">${icon('down')}Importer ma sauvegarde</button></div></section>`
+}
 function vApercu() {
   const today = L.todayIso(), w = getWeek(L.mondayOf(today)), ps = punchState()
   const month = C.months.find((m) => m.key === today.slice(0, 7))
@@ -407,6 +413,7 @@ function vApercu() {
   const lastPaid = [...C.months].reverse().find((m) => m.paye != null)
   const todo = checks()
   return `
+  ${soloWelcome()}
   ${stageWeek(w)}
   <section class="hero">
     <div class="grid" style="align-content:start">
@@ -600,7 +607,7 @@ function vJours() {
     <div class="row"><button class="btn icon" data-act="wk" data-n="-1" aria-label="Semaine précédente">${icon('left')}</button>${w.lundi !== thisMon ? '<button class="btn" data-act="wk" data-n="0">Cette semaine</button>' : ''}<button class="btn icon" data-act="wk" data-n="1" aria-label="Semaine suivante">${icon('right')}</button></div></div>
   <section class="row" style="margin-bottom:14px">
     <label class="in" style="flex:1 1 240px"><span style="padding:0 0 0 12px">${icon('search')}</span><input id="q" type="search" placeholder="Chercher une note, une date, un horaire" value="${esc(ui.q)}" aria-label="Chercher dans les journées"></label>
-    <button class="btn" data-act="import">${icon('cam')}Ajouter une photo</button>
+    <button class="btn needs-claude" data-act="import">${icon('cam')}Ajouter une photo</button>
     <button class="btn" data-act="copyPrev">${icon('copy')}Reprendre le planning précédent</button>
   </section>
   ${q ? `<section class="panel"><h3>${found.length} résultat(s)</h3><div class="list" style="margin-top:12px">${found.map(([d, e]) => `<button class="btn" style="justify-content:flex-start;height:auto;padding:10px 14px;text-align:left" data-act="day" data-date="${esc(d)}"><b style="text-transform:capitalize">${esc(L.fmtDateLong(d))}</b>&nbsp;<span class="mut sm">${esc([e.arr && e.dep ? `${e.arr} → ${e.dep}` : '', e.type, e.rem].filter(Boolean).join(' · '))}</span></button>`).join('') || '<p class="mut">Aucune journée ne correspond.</p>'}</div></section>` : ''}
@@ -724,7 +731,7 @@ function vMois() {
   const list = C.months.filter((m) => m.totalBrut > 0 || m.heures > 0 || m.paye != null).reverse()
   return `
   <div class="head"><div><h1>Mois</h1><p class="mut">Une semaine compte dans le mois de son dimanche. Compare ce qui t'est dû avec ta fiche de paie.</p></div>
-    <button class="btn pri" data-act="payslip">${icon('cam')}Lire ma fiche de paie</button></div>
+    <button class="btn pri needs-claude" data-act="payslip">${icon('cam')}Lire ma fiche de paie</button></div>
   ${reelMonths(list)}
   ${forecastPanel(false)}
   ${cptPanel(true)}
@@ -796,14 +803,16 @@ function vPreuves() {
     <div class="list">${list.length ? list.map((p) => `<div class="panel">
       <div class="row between"><b>${esc(p.type)}</b><span class="sm mut tnum">${esc(p.date ? L.fmtDateLong(p.date) : '')}</span></div>
       ${p.desc ? `<p style="margin-top:8px">${esc(p.desc)}</p>` : ''}${p.fichier ? `<p class="xs mut" style="margin-top:4px">Fichier : ${esc(p.fichier)}</p>` : ''}
-      ${p.photo ? (/pdf/i.test(p.photoType || '') ? `<p style="margin-top:10px"><button type="button" class="btn" data-act="viewPdf" data-src="${esc(photoUrl(p.photo))}" data-name="${esc(p.fichier || p.type)}">${icon('doc')}Voir le PDF</button></p>` : `<span class="pframe"><img class="photo" src="${esc(photoUrl(p.photo))}" alt="Photo de la preuve" loading="lazy"></span>`) : ''}
+      ${p.photo ? (/pdf/i.test(p.photoType || '') ? `<p style="margin-top:10px"><button type="button" class="btn" data-act="viewPdf" data-src="${esc(photoUrl(p.photo))}" data-photo="${esc(p.photo)}" data-name="${esc(p.fichier || p.type)}">${icon('doc')}Voir le PDF</button></p>` : `<span class="pframe"><img class="photo" ${proofSrc(p.photo)} alt="Photo de la preuve" loading="lazy"></span>`) : ''}
       <div class="row" style="margin-top:10px"><button class="btn danger" data-act="delProof" data-key="${esc(p.id)}">${icon('trash')}Supprimer</button></div></div>`).join('') : '<div class="empty">Aucune preuve pour l’instant.</div>'}</div>
   </section>`
 }
 
 // ---------------------------------------------------------------- Assistant
 const SUGG = ['Combien d’heures sup ce mois-ci ?', 'Est-ce que ma fiche de paie est correcte ?', 'Quels repas m’ont été comptés cette semaine ?', 'Rédige un message poli pour réclamer mes heures sup']
+const soloNote = (what) => `<section class="panel"><h2>${esc(what)} : seulement dans la version Claude</h2><p class="sm mut" style="margin-top:6px">Ici, le site marche tout seul, sans Claude : tes heures, repas, heures sup, compteurs, preuves et fiches de paie se calculent et s'enregistrent sur cet appareil. ${esc(what)} a besoin de Claude : ouvre la version sur claude.ai pour ça.</p></section>`
 function vAssistant() {
+  if (standalone()) return `<div class="head"><div><h1>Assistant</h1></div></div>${soloNote("L'assistant")}`
   return `
   <div class="head"><div><h1>Assistant</h1><p class="mut">Pose une question sur tes heures, tes repas ou ta paie : Claude lit ton suivi pour répondre.</p></div>${ui.chat.length ? '<button class="btn" data-act="chatClear">Nouvelle conversation</button>' : ''}</div>
   <section class="panel">
@@ -873,6 +882,7 @@ function vReglages() {
     <div class="row" style="margin-top:12px">
       <button class="btn pri" data-act="xlsx">${icon('down')}Télécharger le tableau Excel</button>
       <button class="btn" data-act="csv">${icon('down')}Fichier CSV</button>
+      <button class="btn pri" data-act="backupFile">${icon('down')}Télécharger une sauvegarde</button>
       <button class="btn" data-act="backup">${icon('copy')}Copier une sauvegarde</button>
       <button class="btn" data-act="restore">Restaurer une sauvegarde</button>
       <button class="btn danger" data-act="resetParams">Revenir aux réglages de départ</button>
@@ -1255,6 +1265,7 @@ async function syncSheet(manual = false) {
 }
 function scheduleSheet() { if (!prefs.autoSheet || !canSheet()) return; clearTimeout(sheetTimer); sheetTimer = setTimeout(() => syncSheet(false), 5000) }
 function sheetPanel() {
+  if (standalone()) return soloNote('La synchro avec Google Sheet')
   const st = sheetState.msg || (prefs.sheetAt ? `Dernière synchro : ${prefs.sheetAt}` : P.gsheet ? 'Pas encore synchronisé depuis cet appareil.' : 'Aucun tableau relié.')
   return `<section class="panel" id="sheetPanel"><div class="row between"><h2>${icon('sheet')}Google Sheet relié</h2><span class="tag ${P.gsheet ? (sheetState.bad ? 'bad' : 'ok') : ''}">${P.gsheet ? (sheetState.bad ? 'à vérifier' : 'relié') : 'non relié'}</span></div>
     <p class="sm mut" style="margin-top:6px">Ton tableau « Suivi d’heures et repas » se remplit tout seul : onglets Jours, Semaines et Mois réécrits quelques secondes après chaque changement. Les autres onglets (accueil, simulateur d’heures sup, sources, comparatif des conventions) restent à toi.</p>
@@ -1364,13 +1375,28 @@ async function exportCsv() {
   const r = await offerDownload(`mes-heures-${L.todayIso()}.csv`, '\ufeff' + L.toCsv(C))
   if (r === 'unavailable') toast("Le téléchargement n'est pas disponible ici")
 }
+const toDataUrl = (b) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b) })
+async function downloadBackup() {
+  toast('Préparation de la sauvegarde…')
+  const data = store.exportAll(), files = {}
+  const ids = [...new Set(Object.values(S.proofs).map((p) => p.photo).filter(Boolean))]
+  for (const id of ids) {
+    try {
+      const b = standalone() ? await getLocalFile(id) : await (await fetch(photoUrl(id))).blob()
+      if (b && b.size < 15e6) files[id] = await toDataUrl(b)
+    } catch { /* fichier introuvable : la preuve garde sa description */ }
+  }
+  const r = await offerDownload(`aurora-sauvegarde-${L.todayIso()}.json`, JSON.stringify({ ...data, files }))
+  toast(r === 'saved' ? `Sauvegarde téléchargée${Object.keys(files).length ? ` avec ${Object.keys(files).length} fichier(s)` : ''}` : r === 'declined' ? 'Téléchargement annulé' : "Le téléchargement n'est pas disponible ici : utilise « Copier une sauvegarde »")
+}
 function openRestore() {
-  openDialog('Restaurer une sauvegarde', `<p class="sm mut">Colle ici une sauvegarde copiée depuis Réglages. Les journées, semaines, mois et preuves qu'elle contient remplacent ceux des mêmes dates ; le reste ne bouge pas.</p><textarea id="rs-text" class="x zone" rows="10" placeholder="Colle la sauvegarde ici"></textarea><p id="rs-out" class="sm"></p>`,
+  openDialog('Restaurer une sauvegarde', `<label class="f" for="rs-file">Fichier de sauvegarde (.json)<input id="rs-file" type="file" accept=".json,application/json" class="x"></label><p class="sm mut" style="margin-top:8px">Ou colle ici une sauvegarde copiée depuis Réglages. Les journées, semaines, mois et preuves qu'elle contient remplacent ceux des mêmes dates ; le reste ne bouge pas.</p><textarea id="rs-text" class="x zone" rows="10" placeholder="Colle la sauvegarde ici"></textarea><p id="rs-out" class="sm"></p>`,
     '<button type="button" class="btn pri" data-act="rsGo" style="flex:1">Restaurer</button><button class="btn" value="cancel">Fermer</button>')
 }
 async function doRestore() {
   let data
-  try { data = JSON.parse($('#rs-text').value) } catch { $('#rs-out').textContent = 'Ce texte n’est pas une sauvegarde lisible.'; return }
+  const rf = $('#rs-file')?.files?.[0]
+  try { data = JSON.parse(rf ? await rf.text() : $('#rs-text').value) } catch { $('#rs-out').textContent = 'Ce texte n’est pas une sauvegarde lisible.'; return }
   if (!data || typeof data !== 'object' || !data.days) { $('#rs-out').textContent = 'Ce texte n’est pas une sauvegarde d’Aurora.'; return }
   const btn = document.querySelector('[data-act="rsGo"]'); if (btn) btn.disabled = true
   let n = 0
@@ -1380,7 +1406,8 @@ async function doRestore() {
     for (const [k, v] of Object.entries(data.months || {})) { if (/^\d{4}-\d{2}$/.test(k) && v && typeof v === 'object') { await store.saveMonth(k, v); n++ } }
     for (const [k, v] of Object.entries(data.proofs || {})) { if (/^[\w-]{1,60}$/.test(k) && v && typeof v === 'object') { await store.saveProof(k, v); n++ } }
     if (data.params && typeof data.params === 'object') await store.saveParams({ ...P, ...data.params })
-    dlg.close(); toast(`${n} élément(s) restauré(s)`)
+    if (standalone() && data.files && typeof data.files === 'object') for (const [id, u] of Object.entries(data.files)) { if (/^[\w-]{1,80}$/.test(id) && typeof u === 'string' && u.startsWith('data:')) { await saveLocalFile(id, await (await fetch(u)).blob()); localUrls.delete(id); n++ } }
+    dlg.close(); renderView(); toast(`${n} élément(s) restauré(s)`)
   } catch (x) { $('#rs-out').textContent = failMsg(x); if (btn) btn.disabled = false }
 }
 
@@ -1440,6 +1467,15 @@ addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLow
 
 // ---------------------------------------------------------------- rendu des vues
 const VIEWS = { apercu: vApercu, jours: vJours, calendrier: vCalendrier, semaines: vSemaines, mois: vMois, analyse: vAnalyse, preuves: vPreuves, assistant: vAssistant, reglages: vReglages }
+const localUrls = new Map()
+async function hydratePhotos(root) {
+  for (const im of root.querySelectorAll('img[data-photo]')) {
+    const id = im.dataset.photo
+    if (!localUrls.has(id)) { const b = await getLocalFile(id); localUrls.set(id, b ? URL.createObjectURL(b) : '') }
+    const u = localUrls.get(id); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), { className: 'xs mut', textContent: 'Fichier pas encore sur cet appareil : restaure une sauvegarde avec fichiers.' }))
+  }
+}
+const proofSrc = (id) => (standalone() ? `data-photo="${esc(id)}"` : `src="${esc(photoUrl(id))}"`)
 function renderView() {
   if (!C) return
   const main = $('#view')
@@ -1448,6 +1484,8 @@ function renderView() {
   if (a && main.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== 'range') { dirty = true; return }
   dirty = false
   main.innerHTML = VIEWS[ui.route]()
+  document.body.classList.toggle('solo', standalone())
+  hydratePhotos(main)
   bindStage(); watchReveals(); tickClock()
   if (ui.route === 'assistant') { const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight }
 }
@@ -1599,7 +1637,8 @@ document.addEventListener('click', (ev) => {
     viewPdf: async () => {
       openDialog(d.name || 'PDF', '<p class="sm mut" id="pdfv"><span class="pulse"></span>Ouverture du PDF…</p>', '<button class="btn" value="cancel">Fermer</button>')
       try {
-        const blob = await (await fetch(d.src)).blob()
+        const blob = standalone() ? await getLocalFile(d.photo) : await (await fetch(d.src)).blob()
+        if (!blob) throw new Error('absent')
         const pages = await pdfToImages(new File([blob], 'preuve.pdf', { type: 'application/pdf' }), 6)
         $('#dlgBody').innerHTML = pages.map((b, i) => `<img class="photo" style="margin-top:${i ? 10 : 0}px;background:#fff" src="${URL.createObjectURL(b)}" alt="Page ${i + 1}">`).join('')
       } catch { const el = $('#pdfv'); if (el) el.textContent = "Je n'arrive pas à ouvrir ce PDF ici." }
@@ -1611,9 +1650,12 @@ document.addEventListener('click', (ev) => {
       try {
         let photo = '', photoType = ''
         if (file) {
-          const assets = await cap('assets')
-          if (!assets) { toast("L'envoi de fichiers marche seulement depuis claude.ai, pour la personne qui a créé le site."); t.disabled = false; return }
-          const up = await assets.upload(file); photo = up.id; photoType = up.contentType || file.type
+          if (standalone()) { photo = `loc${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; photoType = file.type || (isPdf(file) ? 'application/pdf' : 'image/jpeg'); await saveLocalFile(photo, file) }
+          else {
+            const assets = await cap('assets')
+            if (!assets) { toast("L'envoi de fichiers marche seulement depuis claude.ai, pour la personne qui a créé le site."); t.disabled = false; return }
+            const up = await assets.upload(file); photo = up.id; photoType = up.contentType || file.type
+          }
         }
         const id = `p${date.replace(/-/g, '')}${Date.now().toString(36).slice(-4)}`
         await store.saveProof(id, { date, type, desc, fichier, photo, photoType })
@@ -1637,7 +1679,7 @@ document.addEventListener('click', (ev) => {
     },
     xlsx: exportXlsx, csv: exportCsv,
     backup: () => copyText(JSON.stringify(store.exportAll()), 'Sauvegarde copiée : colle-la dans une note ou un mail'),
-    restore: openRestore, rsGo: doRestore,
+    restore: openRestore, rsGo: doRestore, backupFile: downloadBackup,
   }
   const f = acts[d.act]
   if (f) { if (t.tagName === 'BUTTON' && t.type !== 'submit' && t.getAttribute('value') !== 'cancel') ev.preventDefault(); f() }
@@ -1684,4 +1726,9 @@ function boot(data = {}) {
   store.start().then(() => { if (data.draft?.date) openDay(data.draft.date, data.draft) })
 }
 if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {})
+}
+
+// ---------------------------------------------------------------- version sans Claude : appli installable et utilisable hors ligne
+if (standalone() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}) })
 }
