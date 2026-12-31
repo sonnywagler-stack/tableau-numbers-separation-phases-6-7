@@ -1398,6 +1398,8 @@ async function downloadBackup() {
   toast(r === 'saved' ? `Sauvegarde téléchargée${Object.keys(files).length ? ` avec ${Object.keys(files).length} fichier(s)` : ''}` : r === 'declined' ? 'Téléchargement annulé' : "Le téléchargement n'est pas disponible ici : utilise « Copier une sauvegarde »")
 }
 // ---------------------------------------------------------------- synchro iPhone ↔ Mac
+// sur ton-nom.github.io, le dépôt de données est proposé tout seul : ton-nom/aurora-donnees
+const defaultRepo = () => { const m = location.hostname.match(/^([\w-]+)\.github\.io$/i); return m ? `${m[1]}/aurora-donnees` : '' }
 function syncPanel() {
   const on = sync.on(), st = sync.state
   return `<section class="panel" id="syncPanel"><div class="row between"><h2>${icon('sync')}Synchro iPhone ↔ Mac</h2><span class="tag ${on ? (st.bad ? 'bad' : 'ok') : ''}">${on ? (st.bad ? 'En panne' : 'Activée') : 'Pas activée'}</span></div>
@@ -1406,7 +1408,7 @@ function syncPanel() {
       <p class="xs mut" style="margin-top:4px">Dépôt : ${esc(sync.repo())}</p>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-act="syncNow" ${st.busy ? 'disabled' : ''}>${icon('sync')}Synchroniser maintenant</button><button class="btn" data-act="syncOff">Déconnecter cet appareil</button></div>`
     : `<div class="grid g2" style="margin-top:12px">
-        <label class="f" for="s-repo">Dépôt GitHub privé<span class="in"><input id="s-repo" class="x" placeholder="ton-nom/aurora-donnees" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></span></label>
+        <label class="f" for="s-repo">Dépôt GitHub privé<span class="in"><input id="s-repo" class="x" value="${esc(defaultRepo())}" placeholder="ton-nom/aurora-donnees" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></span></label>
         <label class="f" for="s-token">Clé GitHub<span class="in"><input id="s-token" class="x" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></span></label>
       </div>
       <p class="sm" id="syncMsg" style="margin-top:10px;color:var(--bad)">${st.bad ? esc(st.msg) : ''}</p>
