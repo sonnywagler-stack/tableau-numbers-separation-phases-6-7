@@ -49,7 +49,9 @@ let C = null, CP = null, P = L.DEFAULT_PARAMS, dirty = false, draft = null
 
 const store = createStore(() => { recompute(); renderAll(); scheduleSheet() })
 // synchro iPhone ↔ Mac (version sans Claude) : dépôt GitHub privé de la personne
-const sync = standalone() ? createSync(store, () => { renderSync(); updSyncPanel() }) : null
+const sync = standalone() ? createSync(store, (st) => { renderSync(); updSyncPanel(); renderNet(); if (st && !st.busy && !st.bad && !st.wait && netBack) { netBack = false; toast('Réseau revenu : tout est envoyé') } }) : null
+let netBack = false
+addEventListener('online', () => { netBack = !!sync?.on() && sync.pending() > 0 })
 const S = store.state
 
 function recompute() {
@@ -85,11 +87,34 @@ async function copyText(text, okMsg = 'Copié') {
 }
 
 // ---------------------------------------------------------------- en-tête, barre de pointage
+// ---------------------------------------------------------------- hors ligne : tout est gardé ici, envoyé au retour du réseau
+const DEVICE = /iPhone/.test(navigator.userAgent) ? "l'iPhone" : /iPad/.test(navigator.userAgent) ? "l'iPad" : /Macintosh/.test(navigator.userAgent) ? (navigator.maxTouchPoints > 1 ? "l'iPad" : 'le Mac') : 'cet appareil'
+const pendingTxt = () => { const n = sync?.on() ? sync.pending() : 0; return n ? ` · ${n} en attente` : '' }
+function renderNet() {
+  const off = !navigator.onLine && standalone(), bar = $('#punch'); if (!bar) return
+  bar.classList.toggle('offline', off)
+  let chip = $('#punchNet')
+  if (!off) { chip?.remove(); return }
+  if (!chip) { chip = Object.assign(document.createElement('div'), { id: 'punchNet', className: 'netchip' }); chip.setAttribute('role', 'status'); document.body.append(chip) }
+  const r = bar.getBoundingClientRect(), shown = !bar.classList.contains('hide') && r.height > 0
+  chip.style.bottom = `${Math.round((shown ? innerHeight - r.top : 90) + 8)}px`
+  const n = sync?.on() ? sync.pending() : 0
+  chip.textContent = sync?.on() ? `Hors ligne · ${n ? `${n} changement${n > 1 ? 's' : ''} gardé${n > 1 ? 's' : ''} sur ${DEVICE}` : 'tout est à jour'}` : 'Hors ligne · tout reste sur cet appareil'
+}
+addEventListener('resize', () => { if (!navigator.onLine) renderNet() })
+addEventListener('offline', () => { if (!standalone()) return; renderSync(); renderNet(); toast(`Pas de réseau : tu peux continuer, tout est gardé sur ${DEVICE}${sync?.on() ? ' et partira dès que le réseau revient' : ''}.`) })
+addEventListener('online', () => {
+  if (!standalone()) return
+  renderSync(); renderNet()
+  const n = sync?.on() ? sync.pending() : 0
+  if (n) toast(`Réseau revenu : envoi de ${n} changement${n > 1 ? 's' : ''}…`)
+})
 function renderSync() {
   const el = $('#sync')
   const syn = sync?.on() ? sync.state : null
-  el.className = `sync ${(S.mode === 'cloud' && S.canWrite) || (syn && !syn.bad) ? '' : 'local'}`
+  el.className = `sync ${((S.mode === 'cloud' && S.canWrite) || (syn && !syn.bad)) && navigator.onLine ? '' : 'local'}`
   el.lastElementChild.textContent = S.mode === 'loading' ? 'Chargement…' : !S.canWrite ? 'Lecture seule' : S.mode === 'cloud' ? 'Synchronisé avec ton compte'
+    : !navigator.onLine ? (syn ? `Hors ligne${pendingTxt()}` : 'Hors ligne · tout reste ici')
     : syn ? (syn.busy ? 'Synchro…' : syn.bad ? 'Synchro en panne' : syn.wait ? 'Synchro en attente' : 'Synchro iPhone ↔ Mac') : 'Sur cet appareil seulement'
   el.title = syn?.msg || ''
   for (const a of document.querySelectorAll('#tabs a:not([data-sheet]), #bnav a:not([data-sheet])')) a.setAttribute('aria-current', a.getAttribute('href') === `#${ui.route}` ? 'page' : 'false')
@@ -138,7 +163,7 @@ async function punch() {
   const k = ps.state === 'idle' ? 'arr' : 'dep', time = ps.forgot && ps.e.planDep ? ps.e.planDep : nowTime(), before = S.days[ps.date] ? { ...S.days[ps.date] } : null
   try {
     await store.saveDay(ps.date, { ...(before || {}), [k]: time })
-    toast(`${k === 'arr' ? 'Arrivée' : 'Départ'} pointé à ${time}`, 'Annuler', () => store.saveDay(ps.date, before).catch((e) => toast(failMsg(e))))
+    toast(`${k === 'arr' ? 'Arrivée' : 'Départ'} pointé à ${time}${navigator.onLine || !standalone() ? '' : ` · gardé sur ${DEVICE}`}`, 'Annuler', () => store.saveDay(ps.date, before).catch((e) => toast(failMsg(e))))
   } catch (e) { toast(failMsg(e)) }
 }
 
@@ -1501,7 +1526,7 @@ function syncPanel() {
   return `<section class="panel" id="syncPanel"><div class="row between"><h2>${icon('sync')}Synchro iPhone ↔ Mac</h2><span class="tag ${on ? (st.bad ? 'bad' : 'ok') : ''}">${on ? (st.bad ? 'En panne' : 'Activée') : 'Pas activée'}</span></div>
     <p class="sm mut" style="margin-top:6px">Tes données sont rangées dans un dépôt GitHub <b>privé</b> à toi : chaque appareil connecté retrouve les mêmes heures, quelques secondes après chaque changement. Ça fait aussi une sauvegarde automatique, avec tout l'historique.</p>
     ${on ? `<p class="sm" id="syncMsg" style="margin-top:12px;${st.bad ? 'color:var(--bad)' : ''}">${st.busy ? '<span class="pulse"></span>' : ''}${esc(st.msg || 'Prête.')}</p>
-      <p class="xs mut" style="margin-top:4px">Dépôt : ${esc(sync.repo())}</p>
+      <p class="xs mut" style="margin-top:4px" id="syncPend">${syncPendHtml()}</p>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-act="syncNow" ${st.busy ? 'disabled' : ''}>${icon('sync')}Synchroniser maintenant</button><button class="btn" data-act="syncOff">Déconnecter cet appareil</button></div>`
     : `<div class="grid g2" style="margin-top:12px">
         <label class="f" for="s-repo">Dépôt GitHub privé<span class="in"><input id="s-repo" class="x" value="${esc(defaultRepo())}" placeholder="ton-nom/aurora-donnees" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></span></label>
@@ -1521,7 +1546,12 @@ function syncPanel() {
         <p class="xs mut" style="margin-top:8px">La clé reste dans ce navigateur, elle n'est jamais dans les sauvegardes. Ne la donne à personne : elle ne sert qu'à ce dépôt.</p></div></details>`}
   </section>`
 }
+function syncPendHtml() {
+  const n = sync.pending()
+  return `Dépôt : ${esc(sync.repo())}${n ? ` · <b style="color:var(--ink)">${n} changement${n > 1 ? 's' : ''} en attente d'envoi</b>${navigator.onLine ? '' : ' (pas de réseau)'}` : ''}`
+}
 function updSyncPanel() {
+  const pd = $('#syncPend'); if (pd && sync?.on()) pd.innerHTML = syncPendHtml()
   const m = $('#syncMsg'); if (!m || !sync?.on()) return
   const st = sync.state
   m.style.color = st.bad ? 'var(--bad)' : ''; m.innerHTML = `${st.busy ? '<span class="pulse"></span>' : ''}${esc(st.msg || 'Prête.')}`
@@ -1792,7 +1822,7 @@ function animateIn() {
 }
 // change d'onglet sans tout redessiner deux fois
 const gotoRoute = (r) => { if (location.hash === `#${r}`) go(r); else location.hash = r }
-function renderAll() { renderSync(); renderPunch(); if (!dlg.open) renderView(); else dirty = true; updateBadge() }
+function renderAll() { renderSync(); renderPunch(); renderNet(); if (!dlg.open) renderView(); else dirty = true; updateBadge() }
 // pastille sur l'icône (appli de l'écran d'accueil ou du Dock) : journées pas pointées ou sans départ
 let lastBadge = -1
 function updateBadge() {

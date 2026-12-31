@@ -121,11 +121,13 @@ export function createSync(store, onStatus) {
   async function now() {
     const cfg = syncCfg(); if (!cfg) return
     if (st.busy) { st.again = true; return }
+    if (!navigator.onLine) { say(MSG.net, false, true); return }
     st.busy = true; say('Synchro en cours…')
     try {
-      do { st.again = false; await once(cfg) } while (st.again)
+      let started
+      do { st.again = false; started = Date.now(); await once(cfg) } while (st.again)
       st.at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-      saveCfg({ ...cfg, lastOk: Date.now() })
+      saveCfg({ ...(syncCfg() || cfg), lastOk: started })
       say(`Synchronisé à ${st.at}`)
     } catch (e) {
       const wait = e?.code === 'net' || e?.code === 'limit'
@@ -156,5 +158,7 @@ export function createSync(store, onStatus) {
   addEventListener('online', () => { if (syncCfg()) now() })
   setInterval(() => { if (document.visibilityState === 'visible' && syncCfg()) now() }, 120000)
 
-  return { state: st, now, connect, disconnect, on: () => !!syncCfg(), repo: () => syncCfg()?.repo || '' }
+  // changements faits sur cet appareil depuis la dernière synchro réussie
+  const pending = () => { const c = syncCfg(); if (!c) return 0; const since = c.lastOk || 0; return Object.values(store.syncSnapshot()).filter((r) => r.t > since).length }
+  return { state: st, now, connect, disconnect, pending, on: () => !!syncCfg(), repo: () => syncCfg()?.repo || '' }
 }
