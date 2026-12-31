@@ -571,7 +571,7 @@ function checksHtml(todo) {
   const btns = (x) => x.k === 'plan'
     ? `<button class="btn sm2" data-act="chkDone" data-date="${esc(x.d)}">Pointé comme prévu</button><button class="btn sm2" data-act="chkRepos" data-date="${esc(x.d)}">Repos</button><button class="btn sm2 icon" data-act="day" data-date="${esc(x.d)}" aria-label="Modifier">${icon('edit')}</button>`
     : x.k === 'open' ? `<button class="btn sm2" data-act="day" data-date="${esc(x.d)}">Ajouter le départ</button>`
-    : x.k === 'nextplan' ? (standalone() ? `<button class="btn sm2 pri" data-act="icsImport">${icon('cal')}Importer le planning</button>` : `<button class="btn sm2 pri" data-act="photo">${icon('cam')}Photo du planning</button>`)
+    : x.k === 'nextplan' ? (standalone() ? `<button class="btn sm2 pri" data-act="planNext" data-date="${esc(L.addDays(L.mondayOf(L.todayIso()), 7))}">Saisir le planning</button><button class="btn sm2" data-act="icsImport">${icon('cal')}Fichier .ics</button>` : `<button class="btn sm2 pri" data-act="photo">${icon('cam')}Photo du planning</button>`)
     : x.k === 'ferie' ? `<button class="btn sm2" data-act="day" data-date="${esc(x.d)}">Voir la journée</button>`
     : `<button class="btn sm2" data-act="photo">Photo de la fiche</button><button class="btn sm2" data-act="goMois">Saisir le montant</button>`
   return `<div class="list" style="margin-top:12px">${shown.map((x) => `<div class="check-item"><i class="dot" style="background:${x.k === 'nextplan' ? 'var(--cob)' : x.k === 'ferie' ? 'var(--mFer)' : 'var(--t2)'}"></i><span class="sm" style="flex:1;min-width:12em">${esc(x.t)}</span><span class="row" style="gap:6px">${btns(x)}</span></div>`).join('')}</div>
@@ -620,8 +620,8 @@ function vJours() {
   ${q ? `<section class="panel"><h3>${found.length} résultat(s)</h3><div class="list" style="margin-top:12px">${found.map(([d, e]) => `<button class="btn" style="justify-content:flex-start;height:auto;padding:10px 14px;text-align:left" data-act="day" data-date="${esc(d)}"><b style="text-transform:capitalize">${esc(L.fmtDateLong(d))}</b>&nbsp;<span class="mut sm">${esc([e.arr && e.dep ? `${e.arr} → ${e.dep}` : '', e.type, e.rem].filter(Boolean).join(' · '))}</span></button>`).join('') || '<p class="mut">Aucune journée ne correspond.</p>'}</div></section>` : ''}
   <section class="row" style="margin-bottom:12px">${tierTag(w.palier)}<span class="tag">${esc(fmtHM(w.heures))}${w.override ? ' (total saisi)' : ''}</span>${w.repas ? mkRepas(w.repas) : ''}${w.nuit ? mkNuit(w.nuit) : ''}${w.days.some((d) => d.ferie) ? mkFer(w.days.filter((d) => d.ferie).map((d) => d.ferie).join(', ')) : ''}${w.alerts.length ? mk('mk-bad', 'warn', 'alerte', w.alerts.join(' · ')) : ''}${w.totalBrut ? `<span class="tag">${esc(fmtEur(w.totalBrut))} brut</span>` : ''}</section>
   ${w.override ? `<p class="sm" style="margin-bottom:12px;color:var(--t2)">Cette semaine utilise le total saisi (${esc(fmtHM(w.heures))}) au lieu du détail jour par jour (${esc(fmtHM(w.heuresAuto))}). Change-le dans Semaines.</p>` : ''}
-  <section class="row" style="margin-bottom:12px"><div class="chips" role="group" aria-label="Affichage"><button class="chip" data-act="view" data-v="cards" aria-pressed="${!ui.quick}">Cartes</button><button class="chip" data-act="view" data-v="quick" aria-pressed="${!!ui.quick}">Saisie rapide</button></div></section>
-  ${ui.quick ? quickTable(w) : `<section class="days ${reduce ? '' : 'deal'}" data-dir="${ui.wkDir || 0}">${w.days.map((d, i) => dayCard(d).replace('<button class="dcard', `<button style="--n:${i}" class="dcard`)).join('')}</section>`}`
+  <section class="row" style="margin-bottom:12px"><div class="chips" role="group" aria-label="Affichage"><button class="chip" data-act="view" data-v="cards" aria-pressed="${!ui.quick}">Cartes</button><button class="chip" data-act="view" data-v="quick" aria-pressed="${ui.quick === 'quick'}">Saisie rapide</button><button class="chip" data-act="view" data-v="plan" aria-pressed="${ui.quick === 'plan'}">Planning prévu</button></div></section>
+  ${ui.quick === 'plan' ? planTable(w) : ui.quick ? quickTable(w) : `<section class="days ${reduce ? '' : 'deal'}" data-dir="${ui.wkDir || 0}">${w.days.map((d, i) => dayCard(d).replace('<button class="dcard', `<button style="--n:${i}" class="dcard`)).join('')}</section>`}`
 }
 function quickTable(w) {
   return `<section class="panel"><div class="tblw"><table class="tbl stack"><thead><tr><th>Jour</th><th>Arrivée</th><th>Départ</th><th>Type</th><th class="n">Heures</th><th class="n">Repas</th></tr></thead><tbody>
@@ -632,6 +632,46 @@ function quickTable(w) {
       <td class="n" data-l="Heures" id="qh-${d.date}">${d.worked ? esc(fmtHM(d.heures)) : '—'}</td><td class="n" data-l="Repas" id="qr-${d.date}">${d.worked ? d.repas : '—'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="row between" style="margin-top:14px"><p class="sm mut" id="qTot">Total : <b style="color:var(--ink)">${esc(fmtHM(w.heuresAuto))}</b></p><div class="row"><button class="btn" data-act="quickFill">Remplir avec le planning</button><button class="btn pri" data-act="quickSave">Enregistrer la semaine</button></div></div></section>`
+}
+// ---------------------------------------------------------------- saisie du planning prévu de la semaine (sans photo)
+function planTable(w) {
+  return `<section class="panel"><p class="sm mut">Tape les horaires prévus de ton planning Skello : 14h, 14h30 ou 1430. Laisse vide les jours de repos. Rien n'est pointé à ta place.</p>
+    <div class="tblw" style="margin-top:12px"><table class="tbl stack"><thead><tr><th>Jour</th><th>Arrivée prévue</th><th>Départ prévu</th><th class="n">Prévu</th></tr></thead><tbody>
+    ${w.days.map((d) => `<tr><td class="full"><b style="text-transform:capitalize">${esc(L.dayName(d.date))}</b> <span class="mut sm">${L.fmtDate(d.date)}</span>${d.worked ? ` <span class="xs mut">pointé ${esc(d.entry.arr)} → ${esc(d.entry.dep)}</span>` : d.off ? ` <span class="xs mut">${esc(d.entry.type)}</span>` : ''}</td>
+      <td><span class="in"><input id="pa-${d.date}" value="${esc(d.entry.planArr || '')}" placeholder="arrivée" aria-label="Arrivée prévue ${esc(L.dayName(d.date))}" autocomplete="off" inputmode="text"></span></td>
+      <td><span class="in"><input id="pd-${d.date}" value="${esc(d.entry.planDep || '')}" placeholder="départ" aria-label="Départ prévu ${esc(L.dayName(d.date))}" autocomplete="off" inputmode="text"></span></td>
+      <td class="n" data-l="Prévu" id="ph-${d.date}">${d.plan ? esc(fmtHM(d.plan.heures)) : '—'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row between" style="margin-top:14px"><p class="sm mut" id="pTot">Total prévu : <b style="color:var(--ink)">${esc(fmtHM(L.round2(w.days.reduce((a, d) => a + (d.plan ? d.plan.heures : 0), 0))))}</b></p>
+      <div class="row"><button class="btn" data-act="copyPrev">${icon('copy')}Comme la semaine d'avant</button><button class="btn pri" data-act="planSave">Enregistrer le planning</button></div></div></section>`
+}
+const tidyT = (v) => { const t = L.parseTime(v); return t == null ? v : L.fmtClock(t) }
+function planUpdate() {
+  let tot = 0
+  for (let i = 0; i < 7; i++) {
+    const date = L.addDays(ui.weekOf, i), a = $(`#pa-${date}`), b = $(`#pd-${date}`); if (!a || !b) return
+    const pa = a.value.trim(), pd = b.value.trim(), bad = (pa && L.parseTime(pa) == null) || (pd && L.parseTime(pd) == null)
+    const d = L.computeDay(date, { ...(S.days[date] || {}), planArr: pa, planDep: pd }, undefined, P)
+    if (d.plan) tot += d.plan.heures
+    $(`#ph-${date}`).textContent = bad ? 'heure ?' : d.plan ? fmtHM(d.plan.heures) : (pa || pd) ? 'incomplet' : '—'
+  }
+  $('#pTot').innerHTML = `Total prévu : <b style="color:var(--ink)">${esc(fmtHM(L.round2(tot)))}</b>`
+}
+async function planSave() {
+  const changes = []
+  for (let i = 0; i < 7; i++) {
+    const date = L.addDays(ui.weekOf, i), pa = $(`#pa-${date}`)?.value.trim() || '', pd = $(`#pd-${date}`)?.value.trim() || ''
+    if ((pa && L.parseTime(pa) == null) || (pd && L.parseTime(pd) == null)) { toast(`Heure illisible le ${L.dayName(date)} : écris 14h30 ou 1430`); return }
+    if (!!pa !== !!pd) { toast(`Il manque l'${pa ? 'heure de départ' : 'heure d’arrivée'} le ${L.dayName(date)}`); return }
+    const before = S.days[date] || {}, next = { ...before, planArr: pa ? tidyT(pa) : '', planDep: pd ? tidyT(pd) : '' }
+    if ((before.planArr || '') !== next.planArr || (before.planDep || '') !== next.planDep) changes.push([date, Object.keys(before).length ? { ...before } : null, next])
+  }
+  if (!changes.length) { toast('Rien n’a changé'); return }
+  document.activeElement?.blur()
+  try {
+    for (const [d, , e] of changes) await store.saveDay(d, e)
+    toast(`Planning enregistré : ${changes.length} jour(s)`, 'Annuler', async () => { for (const [d, b] of changes) await store.saveDay(d, b).catch(() => {}) })
+  } catch (x) { toast(failMsg(x)) }
 }
 function quickRow(date) {
   const tidy = (v) => { const t = L.parseTime(v); return t == null ? v : L.fmtClock(t) }
@@ -878,6 +918,7 @@ function vReglages() {
       <div class="chips" role="group" aria-label="Apparence" style="margin-top:12px">${[['sombre', 'Sombre'], ['clair', 'Clair'], ['auto', 'Automatique']].map(([v, l]) => `<button type="button" class="chip" data-act="theme" data-v="${v}" aria-pressed="${prefs.theme === v}">${l}</button>`).join('')}</div>
       <label class="check" style="margin-top:8px"><input type="checkbox" id="o-dec" ${prefs.decimal ? 'checked' : ''}>Afficher les heures en décimal (8,5 h au lieu de 8 h 30)</label>
       <label class="check"><input type="checkbox" id="o-tips" ${prefs.tips ? 'checked' : ''}>Noter mes pourboires chaque jour</label>
+      ${standalone() && 'setAppBadge' in navigator ? `<label class="check"><input type="checkbox" id="o-badge" ${prefs.badge ? 'checked' : ''}>Pastille sur l'icône de l'appli : nombre de journées à compléter</label>` : ''}
       <div class="grid g2" style="margin-top:8px">${(() => { const ws = C.weeks.filter((w) => w.heures > 0).slice(-8), avg = ws.length ? Math.round(ws.reduce((a, w) => a + w.heures, 0) / ws.length) : 39, ms = C.months.filter((m) => m.totalBrut > 0).slice(-3), avgM = ms.length ? Math.round(ms.reduce((a, m) => a + m.totalBrut, 0) / ms.length / 10) * 10 : 200
       return field('o-gw', 'Objectif d’heures par semaine', prefs.goalWeek, 'h', `placeholder="${avg}"`) + field('o-gm', 'Objectif dû par mois', prefs.goalMonth, '€', `placeholder="${avgM}"`) + (prefs.goalWeek || prefs.goalMonth ? '' : `<button type="button" class="btn sm2" data-act="goalAuto" data-w="${avg}" data-m="${avgM}" style="grid-column:1/-1">${icon('sync')}Utiliser ma moyenne : ${avg} h et ${avgM} € par mois</button>`) })()}</div>
       <h3 style="margin-top:20px">Raccourcis clavier</h3>
@@ -906,7 +947,8 @@ function applyPrefsFromForm() {
 document.addEventListener('change', (e) => {
   if (ui.route !== 'reglages' || !e.target.closest?.('#view')) return
   const id = e.target.id || ''
-  if (/^o-(dec|tips|gw|gm)$/.test(id)) applyPrefsFromForm()
+  if (id === 'o-badge') toggleBadge(e.target)
+  else if (/^o-(dec|tips|gw|gm)$/.test(id)) applyPrefsFromForm()
   else if (/^p-/.test(id)) { clearTimeout(paramsTimer); autoSaved('Enregistrement…'); paramsTimer = setTimeout(() => saveParams(undefined, true), 350) }
 })
 async function saveParams(p, silent) {
@@ -1548,19 +1590,24 @@ function cmdBuild(q) {
   const acts = [
     { g: 'Actions', t: "Saisir la journée d'aujourd'hui", k: 'N', run: () => openDay(L.todayIso()) },
     { g: 'Actions', t: 'Pointer maintenant', k: 'P', run: punch },
-    { g: 'Actions', t: 'Ajouter une photo (planning, pointage, fiche de paie)', run: openImport },
-    { g: 'Actions', t: 'Synchroniser le Google Sheet', run: () => syncSheet(true) },
+    { g: 'Actions', t: 'Ajouter une photo (planning, pointage, fiche de paie)', run: openImport, claude: true },
+    { g: 'Actions', t: 'Synchroniser le Google Sheet', run: () => syncSheet(true), claude: true },
+    { g: 'Actions', t: 'Saisir le planning prévu de la semaine', run: () => { ui.quick = 'plan'; location.hash = 'jours'; go('jours') } },
+    { g: 'Actions', t: 'Importer un planning (.ics)', run: openIcsImport },
+    { g: 'Actions', t: 'Ajouter mes services au Calendrier', run: () => exportIcs(false) },
+    ...(sync?.on() ? [{ g: 'Actions', t: 'Synchroniser iPhone ↔ Mac maintenant', run: () => sync.now() }] : []),
+    { g: 'Actions', t: 'Télécharger une sauvegarde', run: downloadBackup },
     ...C.months.filter((m) => m.ecart != null && m.ecart < -0.5).map((m) => ({ g: 'Actions', t: `Lettre de réclamation : ${L.monthLabel(m.key)}`, run: () => openLettre(m.key) })),
     { g: 'Actions', t: 'Passer en mode clair', run: () => { prefs.theme = 'clair'; savePrefs(); applyTheme() } },
     { g: 'Actions', t: 'Passer en mode sombre', run: () => { prefs.theme = 'sombre'; savePrefs(); applyTheme() } },
-    { g: 'Actions', t: 'Lire ma fiche de paie en photo', run: openPayslip },
+    { g: 'Actions', t: 'Lire ma fiche de paie en photo', run: openPayslip, claude: true },
     { g: 'Actions', t: "Relevé d'heures du mois", run: () => exportReleve(C.months.some((m) => m.key === cur) ? cur : C.months.at(-1)?.key) },
     { g: 'Actions', t: 'Télécharger le tableau Excel', run: exportXlsx },
     { g: 'Actions', t: 'Télécharger le fichier CSV', run: exportCsv },
     { g: 'Actions', t: 'Copier une sauvegarde', run: () => copyText(JSON.stringify(store.exportAll()), 'Sauvegarde copiée') },
-    { g: 'Actions', t: "Poser une question à l'assistant", run: () => { location.hash = 'assistant'; setTimeout(() => $('#ask')?.focus(), 80) } },
-    ...ROUTES.map((r, i) => ({ g: 'Aller à', t: ROUTE_NAMES[r], k: String(i + 1), run: () => { location.hash = r } })),
-  ]
+    { g: 'Actions', t: "Poser une question à l'assistant", run: () => { location.hash = 'assistant'; setTimeout(() => $('#ask')?.focus(), 80) }, claude: true },
+    ...ROUTES.map((r, i) => ({ g: 'Aller à', t: ROUTE_NAMES[r], k: String(i + 1), run: () => { location.hash = r }, claude: r === 'assistant' })),
+  ].filter((a) => !(a.claude && standalone()))
   const n = q.trim().toLowerCase()
   const norm = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   let list = n ? acts.filter((a) => norm(a.t).includes(norm(n))) : acts
@@ -1689,7 +1736,24 @@ function animateIn() {
     requestAnimationFrame(step)
   }
 }
-function renderAll() { renderSync(); renderPunch(); if (!dlg.open) renderView(); else dirty = true }
+function renderAll() { renderSync(); renderPunch(); if (!dlg.open) renderView(); else dirty = true; updateBadge() }
+// pastille sur l'icône (appli de l'écran d'accueil ou du Dock) : journées pas pointées ou sans départ
+let lastBadge = -1
+function updateBadge() {
+  if (!standalone() || !('setAppBadge' in navigator) || !C) return
+  const n = prefs.badge ? checks().filter((x) => x.k === 'plan' || x.k === 'open').length : 0
+  if (n === lastBadge) return
+  lastBadge = n
+  ;(n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {})
+}
+async function toggleBadge(box) {
+  prefs.badge = box.checked
+  if (prefs.badge && 'Notification' in window && Notification.permission === 'default') {
+    const r = await Notification.requestPermission().catch(() => 'denied')
+    if (r !== 'granted') { prefs.badge = false; box.checked = false; toast("Pour la pastille, autorise les notifications d'Aurora dans les réglages de l'iPhone ou du Mac"); savePrefs(); return }
+  }
+  savePrefs(); lastBadge = -1; updateBadge(); autoSaved(prefs.badge ? 'Pastille activée' : 'Pastille retirée')
+}
 function go(route, scrollTop = true) {
   ui.route = ROUTES.includes(route) ? route : 'apercu'
   const run = () => { renderSync(); renderView(); animateIn(); moveInk() }
@@ -1735,7 +1799,9 @@ document.addEventListener('click', (ev) => {
     accent: () => { prefs.accent = d.v; savePrefs(); applyTheme(); buzz(); for (const b of document.querySelectorAll('[data-act=accent]')) b.setAttribute('aria-pressed', String(b === t)); autoSaved('Couleur appliquée') },
     more: () => openCmd(),
     theme: () => { prefs.theme = d.v; savePrefs(); applyTheme(); for (const b of document.querySelectorAll('[data-act=theme]')) b.setAttribute('aria-pressed', String(b === t)) },
-    view: () => { ui.quick = d.v === 'quick'; go('jours', false) },
+    view: () => { ui.quick = d.v === 'cards' ? false : d.v; go('jours', false) },
+    planNext: () => { ui.weekOf = d.date; ui.quick = 'plan'; location.hash = 'jours'; go('jours') },
+    planSave, planGo: () => { ui.quick = 'plan'; location.hash = 'jours'; go('jours') },
     quickSave, quickFill: () => { for (let i = 0; i < 7; i++) { const date = L.addDays(ui.weekOf, i), e = S.days[date] || {}, a = $(`#qa-${date}`), b = $(`#qd-${date}`); if (a && !a.value && e.planArr) a.value = e.planArr; if (b && !b.value && e.planDep) b.value = e.planDep } quickUpdate() },
     releve: () => exportReleve(d.key),
     lettre: () => openLettre(d.key), lettreGo: () => exportLettre(d.key),
@@ -1820,6 +1886,7 @@ document.addEventListener('input', (ev) => {
   const t = ev.target
   if (t.id === 'q') { ui.q = t.value; const pos0 = t.selectionStart; dirty = false; $('#view').innerHTML = vJours(); const q = $('#q'); q.focus(); q.setSelectionRange(pos0, pos0) }
   if (/^q[adt]-/.test(t.id)) quickUpdate()
+  if (/^p[ad]-\d/.test(t.id)) planUpdate()
   if (t.id === 'sim-h' || t.id === 'sim-r') {
     if (t.id === 'sim-h') ui.sim = +t.value; else ui.simR = t.value
     $('#simOut').textContent = fmtHM(ui.sim); $('#simRes').innerHTML = simCells(L.computeHS(ui.sim, P), Math.max(0, Math.round(num(ui.simR) || 0)))
