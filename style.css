@@ -593,3 +593,5 @@ input[type=file].x::file-selector-button:hover{background:var(--bg4)}
 h3 .ic{width:16px;height:16px;vertical-align:-3px;color:var(--mCpt)}
 /* version sans Claude : on cache ce qui a besoin de Claude */
 body.solo .needs-claude{display:none!important}
+body.solo [data-sheet]{display:none!important}
+body.solo #tabs a[href="#assistant"]{display:none!important}

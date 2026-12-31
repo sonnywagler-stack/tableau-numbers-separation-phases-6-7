@@ -5,6 +5,8 @@ import { DEFAULT_PARAMS } from './logic.js'
 
 const LOCAL_KEY = 'aurora-heures-v1'
 const CACHE_KEY = 'aurora-cache-v2'
+// date de dernière modification de chaque élément, pour la synchro entre appareils (version sans Claude)
+const META_KEY = 'aurora-sync-meta'
 const COLS = { days: 'jours', weeks: 'semaines', months: 'mois', proofs: 'preuves' }
 // seuls les identifiants attendus sont gardés (dates, mois, identifiants de preuve)
 const ID_OK = { days: /^\d{4}-\d{2}-\d{2}$/, weeks: /^\d{4}-\d{2}-\d{2}$/, months: /^\d{4}-\d{2}$/, proofs: /^[\w.~:@+-]{1,120}$/ }
@@ -38,6 +40,9 @@ export function createStore(onChange) {
     emit()
   }
   const saveLocal = () => writeJSON(LOCAL_KEY, { days: state.days, weeks: state.weeks, months: state.months, proofs: state.proofs, params: state.params })
+  const meta = readJSON(META_KEY) || {}
+  let onLocal = null
+  const touch = (path) => { meta[path] = Date.now(); writeJSON(META_KEY, meta); onLocal?.() }
 
   const start = async () => {
     const api = window.claude?.use ? await window.claude.use('db').catch(() => null) : null
@@ -79,7 +84,7 @@ export function createStore(onChange) {
     const empty = !data || Object.keys(data).length === 0
     if (empty) delete state[key][id]; else state[key][id] = data
     emit()
-    if (state.mode !== 'cloud') { saveLocal(); return }
+    if (state.mode !== 'cloud') { saveLocal(); touch(`${key}/${id}`); return }
     const path = `${COLS[key]}/${id}`
     try {
       await queue(path, () => (empty ? db.doc(path).delete() : db.doc(path).set(data)))
@@ -99,10 +104,30 @@ export function createStore(onChange) {
     async saveParams(p) {
       state.params = { ...DEFAULT_PARAMS, ...p }
       emit()
-      if (state.mode !== 'cloud') { saveLocal(); return }
+      if (state.mode !== 'cloud') { saveLocal(); touch('params'); return }
       await queue('config/params', () => db.doc('config/params').set({ ...state.params }))
     },
     // sauvegarde complète (copier / coller) pour garder une copie ailleurs
+    // ---- synchro entre appareils : chaque élément avec sa date de modification (v: null = supprimé)
+    set onLocalChange(fn) { onLocal = fn },
+    syncSnapshot() {
+      const out = {}
+      for (const k of Object.keys(COLS)) for (const [id, v] of Object.entries(state[k])) out[`${k}/${id}`] = { t: meta[`${k}/${id}`] || 0, v }
+      out.params = { t: meta.params || 0, v: state.params }
+      for (const [path, t] of Object.entries(meta)) if (!out[path]) out[path] = { t, v: null }
+      return out
+    },
+    applySync(records) {
+      for (const k of Object.keys(COLS)) state[k] = {}
+      for (const [path, r] of Object.entries(records || {})) {
+        if (!r || typeof r !== 'object' || typeof r.t !== 'number') continue
+        meta[path] = r.t
+        if (path === 'params') { if (r.v && typeof r.v === 'object') state.params = { ...DEFAULT_PARAMS, ...r.v }; continue }
+        const [k, id] = path.split('/')
+        if (COLS[k] && ID_OK[k].test(id) && r.v && typeof r.v === 'object') state[k][id] = r.v
+      }
+      writeJSON(META_KEY, meta); saveLocal(); emit()
+    },
     exportAll: () => ({ version: 2, exportedAt: new Date().toISOString(), days: state.days, weeks: state.weeks, months: state.months, proofs: state.proofs, params: state.params }),
   }
 }
@@ -115,7 +140,7 @@ export async function offerDownload(filename, data) {
   if (!dl) {
     // hors de claude.ai : lien de téléchargement classique
     try {
-      const url = URL.createObjectURL(new Blob([data], { type: filename.endsWith('.html') ? 'text/html' : 'application/octet-stream' }))
+      const url = URL.createObjectURL(new Blob([data], { type: filename.endsWith('.html') ? 'text/html' : filename.endsWith('.ics') ? 'text/calendar' : 'application/octet-stream' }))
       const a = Object.assign(document.createElement('a'), { href: url, download: filename })
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000)
       return 'saved'

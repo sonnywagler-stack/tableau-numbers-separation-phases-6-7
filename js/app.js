@@ -2,6 +2,8 @@ import * as L from './logic.js'
 import { createStore, cap, offerDownload, sampleError, photoUrl, saveLocalFile, getLocalFile, localFileIds } from './store.js'
 // le site tourne seul (GitHub Pages, écran d'accueil…) quand il n'est pas ouvert dans claude.ai
 const standalone = () => !window.claude?.use
+import { createSync } from './sync.js'
+import { buildIcs, parseIcs } from './ics.js'
 
 {
 // ---------------------------------------------------------------- outils
@@ -19,7 +21,7 @@ const I = {
   left: '<path d="M15 18l-6-6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', bank: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', bank: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
 }
 const icon = (k) => `<svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`
 
@@ -46,6 +48,8 @@ const ui = { allChecks: false, route: 'apercu', weekOf: L.mondayOf(today0), calM
 let C = null, CP = null, P = L.DEFAULT_PARAMS, dirty = false, draft = null
 
 const store = createStore(() => { recompute(); renderAll(); scheduleSheet() })
+// synchro iPhone ↔ Mac (version sans Claude) : dépôt GitHub privé de la personne
+const sync = standalone() ? createSync(store, () => { renderSync(); updSyncPanel() }) : null
 const S = store.state
 
 function recompute() {
@@ -83,8 +87,11 @@ async function copyText(text, okMsg = 'Copié') {
 // ---------------------------------------------------------------- en-tête, barre de pointage
 function renderSync() {
   const el = $('#sync')
-  el.className = `sync ${S.mode === 'cloud' && S.canWrite ? '' : 'local'}`
-  el.lastElementChild.textContent = S.mode === 'loading' ? 'Chargement…' : !S.canWrite ? 'Lecture seule' : S.mode === 'cloud' ? 'Synchronisé avec ton compte' : 'Sur cet appareil seulement'
+  const syn = sync?.on() ? sync.state : null
+  el.className = `sync ${(S.mode === 'cloud' && S.canWrite) || (syn && !syn.bad) ? '' : 'local'}`
+  el.lastElementChild.textContent = S.mode === 'loading' ? 'Chargement…' : !S.canWrite ? 'Lecture seule' : S.mode === 'cloud' ? 'Synchronisé avec ton compte'
+    : syn ? (syn.busy ? 'Synchro…' : syn.bad ? 'Synchro en panne' : syn.wait ? 'Synchro en attente' : 'Synchro iPhone ↔ Mac') : 'Sur cet appareil seulement'
+  el.title = syn?.msg || ''
   for (const a of document.querySelectorAll('#tabs a:not([data-sheet]), #bnav a:not([data-sheet])')) a.setAttribute('aria-current', a.getAttribute('href') === `#${ui.route}` ? 'page' : 'false')
   const bn = $('#bnav'), cur = bn?.querySelector('[aria-current=page]') || bn?.querySelector('[data-act=more]')
   bn?.querySelector('[data-act=more]')?.classList.toggle('cur', !bn.querySelector('[aria-current=page]'))
@@ -399,7 +406,7 @@ tickClock(); setInterval(tickClock, 15000)
 
 function soloWelcome() {
   if (!standalone() || Object.keys(S.days).length) return ''
-  return `<section class="panel" style="border-color:var(--cob)"><h2>Bienvenue sur ta version sans Claude</h2><p class="sm" style="margin-top:6px">Tes données restent dans ce navigateur. Pour retrouver ton suivi, importe la sauvegarde téléchargée depuis la version Claude (Réglages → Télécharger une sauvegarde).</p><div class="row" style="margin-top:12px"><button class="btn pri" data-act="restore">${icon('down')}Importer ma sauvegarde</button></div></section>`
+  return `<section class="panel" style="border-color:var(--cob)"><h2>Bienvenue sur ta version sans Claude</h2><p class="sm" style="margin-top:6px">Tes données restent dans ce navigateur. Pour retrouver ton suivi, importe la sauvegarde téléchargée depuis la version Claude (Réglages → Télécharger une sauvegarde).</p><div class="row" style="margin-top:12px"><button class="btn pri" data-act="restore">${icon('down')}Importer ma sauvegarde</button><a class="btn" href="#reglages">${icon('sync')}Connecter la synchro iPhone ↔ Mac</a></div><p class="xs mut" style="margin-top:10px">Sur iPhone, l'appli de l'écran d'accueil garde ses données à part de Safari : importe ou connecte la synchro depuis l'appli elle-même.</p></section>`
 }
 function vApercu() {
   const today = L.todayIso(), w = getWeek(L.mondayOf(today)), ps = punchState()
@@ -564,7 +571,7 @@ function checksHtml(todo) {
   const btns = (x) => x.k === 'plan'
     ? `<button class="btn sm2" data-act="chkDone" data-date="${esc(x.d)}">Pointé comme prévu</button><button class="btn sm2" data-act="chkRepos" data-date="${esc(x.d)}">Repos</button><button class="btn sm2 icon" data-act="day" data-date="${esc(x.d)}" aria-label="Modifier">${icon('edit')}</button>`
     : x.k === 'open' ? `<button class="btn sm2" data-act="day" data-date="${esc(x.d)}">Ajouter le départ</button>`
-    : x.k === 'nextplan' ? `<button class="btn sm2 pri" data-act="photo">${icon('cam')}Photo du planning</button>`
+    : x.k === 'nextplan' ? (standalone() ? `<button class="btn sm2 pri" data-act="icsImport">${icon('cal')}Importer le planning</button>` : `<button class="btn sm2 pri" data-act="photo">${icon('cam')}Photo du planning</button>`)
     : x.k === 'ferie' ? `<button class="btn sm2" data-act="day" data-date="${esc(x.d)}">Voir la journée</button>`
     : `<button class="btn sm2" data-act="photo">Photo de la fiche</button><button class="btn sm2" data-act="goMois">Saisir le montant</button>`
   return `<div class="list" style="margin-top:12px">${shown.map((x) => `<div class="check-item"><i class="dot" style="background:${x.k === 'nextplan' ? 'var(--cob)' : x.k === 'ferie' ? 'var(--mFer)' : 'var(--t2)'}"></i><span class="sm" style="flex:1;min-width:12em">${esc(x.t)}</span><span class="row" style="gap:6px">${btns(x)}</span></div>`).join('')}</div>
@@ -877,7 +884,8 @@ function vReglages() {
       <p class="sm mut" style="margin-top:6px">N : saisir aujourd'hui · P : pointer · / : chercher · 1 à 9 : changer d'onglet · ← → : semaine ou mois précédent ou suivant</p>
     </div>
   </section>
-  ${sheetPanel()}
+  ${sync ? syncPanel() : sheetPanel()}
+  ${calPanel()}
   <section class="panel"><h2>Mes données</h2><p class="sm mut" style="margin-top:6px">Le fichier Excel recrée tout ton suivi : jours, semaines, mois, preuves et réglages.</p>
     <div class="row" style="margin-top:12px">
       <button class="btn pri" data-act="xlsx">${icon('down')}Télécharger le tableau Excel</button>
@@ -1389,6 +1397,123 @@ async function downloadBackup() {
   const r = await offerDownload(`aurora-sauvegarde-${L.todayIso()}.json`, JSON.stringify({ ...data, files }))
   toast(r === 'saved' ? `Sauvegarde téléchargée${Object.keys(files).length ? ` avec ${Object.keys(files).length} fichier(s)` : ''}` : r === 'declined' ? 'Téléchargement annulé' : "Le téléchargement n'est pas disponible ici : utilise « Copier une sauvegarde »")
 }
+// ---------------------------------------------------------------- synchro iPhone ↔ Mac
+function syncPanel() {
+  const on = sync.on(), st = sync.state
+  return `<section class="panel" id="syncPanel"><div class="row between"><h2>${icon('sync')}Synchro iPhone ↔ Mac</h2><span class="tag ${on ? (st.bad ? 'bad' : 'ok') : ''}">${on ? (st.bad ? 'En panne' : 'Activée') : 'Pas activée'}</span></div>
+    <p class="sm mut" style="margin-top:6px">Tes données sont rangées dans un dépôt GitHub <b>privé</b> à toi : chaque appareil connecté retrouve les mêmes heures, quelques secondes après chaque changement. Ça fait aussi une sauvegarde automatique, avec tout l'historique.</p>
+    ${on ? `<p class="sm" id="syncMsg" style="margin-top:12px;${st.bad ? 'color:var(--bad)' : ''}">${st.busy ? '<span class="pulse"></span>' : ''}${esc(st.msg || 'Prête.')}</p>
+      <p class="xs mut" style="margin-top:4px">Dépôt : ${esc(sync.repo())}</p>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-act="syncNow" ${st.busy ? 'disabled' : ''}>${icon('sync')}Synchroniser maintenant</button><button class="btn" data-act="syncOff">Déconnecter cet appareil</button></div>`
+    : `<div class="grid g2" style="margin-top:12px">
+        <label class="f" for="s-repo">Dépôt GitHub privé<span class="in"><input id="s-repo" class="x" placeholder="ton-nom/aurora-donnees" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></span></label>
+        <label class="f" for="s-token">Clé GitHub<span class="in"><input id="s-token" class="x" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></span></label>
+      </div>
+      <p class="sm" id="syncMsg" style="margin-top:10px;color:var(--bad)">${st.bad ? esc(st.msg) : ''}</p>
+      <div class="row" style="margin-top:8px"><button class="btn pri" data-act="syncConnect">${icon('sync')}Connecter cet appareil</button></div>
+      <details class="item" style="margin-top:12px"><summary><b>Comment avoir la clé</b><span class="mut sm">5 minutes, une seule fois</span></summary><div class="body sm">
+        <ol style="margin:0;padding-left:1.2em;display:grid;gap:6px">
+          <li>Sur github.com, crée un dépôt <b>privé</b> nommé <b>aurora-donnees</b> (vide, sans README).</li>
+          <li>Ta photo en haut à droite → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+          <li>Nom : Aurora. Expiration : la plus longue proposée.</li>
+          <li><b>Repository access</b> : <b>Only select repositories</b> → <b>aurora-donnees</b>.</li>
+          <li><b>Permissions</b> → <b>Contents</b> : <b>Read and write</b>. Rien d'autre.</li>
+          <li><b>Generate token</b>, copie la clé (elle commence par github_pat_), colle-la ici sur chaque appareil.</li>
+        </ol>
+        <p class="xs mut" style="margin-top:8px">La clé reste dans ce navigateur, elle n'est jamais dans les sauvegardes. Ne la donne à personne : elle ne sert qu'à ce dépôt.</p></div></details>`}
+  </section>`
+}
+function updSyncPanel() {
+  const m = $('#syncMsg'); if (!m || !sync?.on()) return
+  const st = sync.state
+  m.style.color = st.bad ? 'var(--bad)' : ''; m.innerHTML = `${st.busy ? '<span class="pulse"></span>' : ''}${esc(st.msg || 'Prête.')}`
+  const b = document.querySelector('[data-act=syncNow]'); if (b) b.disabled = st.busy
+  const tag = $('#syncPanel .tag'); if (tag) { tag.className = `tag ${st.bad ? 'bad' : 'ok'}`; tag.textContent = st.bad ? 'En panne' : 'Activée' }
+}
+async function doSyncConnect() {
+  const btn = document.querySelector('[data-act=syncConnect]'), out = $('#syncMsg')
+  if (btn) btn.disabled = true; if (out) { out.style.color = ''; out.innerHTML = '<span class="pulse"></span>Connexion…' }
+  try {
+    await sync.connect($('#s-repo')?.value, $('#s-token')?.value)
+    renderView()
+    toast(sync.state.bad ? sync.state.msg : 'Synchro activée sur cet appareil')
+  } catch (e) {
+    if (out) { out.style.color = 'var(--bad)'; out.textContent = e?.message || 'La connexion n’a pas marché.' }
+    if (btn) btn.disabled = false
+  }
+}
+
+// ---------------------------------------------------------------- calendrier : rappels pour pointer, planning Skello
+const upcomingShifts = () => {
+  const today = L.todayIso()
+  return Object.entries(S.days).filter(([d, e]) => d >= today && e.planArr && e.planDep && !e.arr && !(e.type && L.OFF_TYPES.includes(e.type)))
+    .sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, e]) => ({ date, arr: e.planArr, dep: e.planDep, label: 'Travail' }))
+}
+function calPanel() {
+  const all = upcomingShifts(), done = prefs.icsDone || {}, fresh = all.filter((x) => done[x.date] !== `${x.arr}-${x.dep}`)
+  const st = prefs.icsStart === undefined ? 5 : prefs.icsStart, end = prefs.icsEnd !== false
+  return `<section class="panel" id="calPanel"><h2>${icon('cal')}Calendrier et planning</h2>
+    <p class="sm mut" style="margin-top:6px">Envoie tes services prévus dans le Calendrier de ton iPhone et de ton Mac, avec une alerte pour penser à pointer. Un site seul ne peut pas t'envoyer de notification : le Calendrier, si.</p>
+    <p class="label" style="margin-top:14px">Alerte d'arrivée</p>
+    <div class="chips" role="group" aria-label="Alerte d'arrivée">${[['0', 'À l’heure'], ['5', '5 min avant'], ['15', '15 min avant'], ['off', 'Aucune']].map(([v, l]) => `<button type="button" class="chip" data-act="icsAlert" data-v="${v}" aria-pressed="${String(st === null ? 'off' : st) === v}">${l}</button>`).join('')}</div>
+    <label class="check" style="margin-top:8px"><input type="checkbox" data-act="icsEndT" ${end ? 'checked' : ''}>Alerte à l'heure de fin pour pointer le départ</label>
+    <p class="sm" style="margin-top:10px">${all.length ? `${all.length} service(s) prévu(s) à venir${fresh.length < all.length ? `, dont ${fresh.length} pas encore envoyé(s) au Calendrier` : ''}.` : 'Aucun service prévu à venir : ajoute ton planning d’abord.'}</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri" data-act="icsExport" ${fresh.length ? '' : 'disabled'}>${icon('cal')}Ajouter ${fresh.length || ''} service(s) au Calendrier</button>
+      ${fresh.length < all.length ? `<button class="btn" data-act="icsAll">Tout renvoyer</button>` : ''}
+      <button class="btn" data-act="icsImport">${icon('down')}Importer un planning (.ics)</button>
+    </div>
+    <p class="xs mut" style="margin-top:8px">Conseil : fais-le depuis le Mac. Le fichier s'ouvre dans Calendrier, et iCloud l'envoie tout seul sur ton iPhone. Si un horaire change, supprime l'ancien service dans Calendrier avant de renvoyer.</p>
+  </section>`
+}
+async function exportIcs(all) {
+  const list = upcomingShifts(), done = { ...(prefs.icsDone || {}) }
+  const pick = all ? list : list.filter((x) => done[x.date] !== `${x.arr}-${x.dep}`)
+  if (!pick.length) { toast('Rien de nouveau à envoyer'); return }
+  const st = prefs.icsStart === undefined ? 5 : prefs.icsStart
+  const text = buildIcs(pick, { start: st, end: prefs.icsEnd !== false })
+  const r = await offerDownload(`aurora-planning-${L.todayIso()}.ics`, text)
+  if (r !== 'saved') { toast(r === 'declined' ? 'Téléchargement annulé' : "Le téléchargement n'est pas disponible ici"); return }
+  for (const x of pick) done[x.date] = `${x.arr}-${x.dep}`
+  for (const d of Object.keys(done)) if (d < L.addDays(L.todayIso(), -60)) delete done[d]
+  prefs.icsDone = done; savePrefs(); renderView()
+  toast(`${pick.length} service(s) prêts : ouvre le fichier pour les ajouter au Calendrier`)
+}
+let icsRows = []
+function openIcsImport() {
+  icsRows = []
+  openDialog('Importer un planning', `<p class="sm mut">Choisis un fichier calendrier (.ics) exporté par Skello, Google Agenda ou Calendrier. Tes horaires y deviennent des services prévus : rien n'est pointé à ta place.</p>
+    <label class="f" for="ics-file" style="margin-top:10px">Fichier .ics<input id="ics-file" type="file" accept=".ics,text/calendar" class="x"></label>
+    <label class="f" for="ics-url" style="margin-top:10px">Ou un lien d'agenda (webcal:// ou https://)<span class="in"><input id="ics-url" class="x" placeholder="webcal://…" autocapitalize="off" spellcheck="false" inputmode="url"></span></label>
+    <div id="ics-out" style="margin-top:12px"></div>`,
+  '<button type="button" class="btn pri" data-act="icsRead" style="flex:1">Lire le planning</button><button class="btn" value="cancel">Fermer</button>')
+}
+async function readIcs() {
+  const out = $('#ics-out'), f = $('#ics-file')?.files?.[0], url = $('#ics-url')?.value.trim()
+  let text = ''
+  try {
+    if (f) text = await f.text()
+    else if (url) {
+      out.innerHTML = '<p class="sm"><span class="pulse"></span>Lecture du lien…</p>'
+      try { const r = await fetch(url.replace(/^webcal:\/\//i, 'https://'), { cache: 'no-store' }); if (!r.ok) throw new Error(); text = await r.text() }
+      catch { out.innerHTML = '<p class="sm" style="color:var(--bad)">Ce lien ne se laisse pas lire depuis le site. Ouvre-le dans Safari, enregistre le fichier .ics, puis choisis-le ici.</p>'; return }
+    } else { out.innerHTML = '<p class="sm" style="color:var(--bad)">Choisis un fichier ou colle un lien.</p>'; return }
+  } catch { out.innerHTML = '<p class="sm" style="color:var(--bad)">Ce fichier ne se lit pas.</p>'; return }
+  const { shifts, skipped } = parseIcs(text)
+  icsRows = shifts.filter((x) => !S.days[x.date]?.arr)
+  const pointed = shifts.length - icsRows.length
+  if (!shifts.length) { out.innerHTML = `<p class="sm" style="color:var(--bad)">Aucun service avec des horaires dans ce fichier.${skipped.length ? ` (${skipped.length} journée(s) de repos ou d'absence ignorée(s).)` : ''}</p>`; return }
+  out.innerHTML = `<div class="list">${icsRows.map((x) => { const cur = S.days[x.date] || {}; const ch = cur.planArr && (cur.planArr !== x.arr || cur.planDep !== x.dep)
+      return `<div class="check-item"><span class="sm" style="flex:1"><b style="text-transform:capitalize">${esc(L.dayName(x.date))}</b> ${esc(L.fmtDate(x.date))}</span><span class="sm tnum">${esc(x.arr)} → ${esc(x.dep)}</span>${ch ? `<span class="tag">remplace ${esc(cur.planArr)} → ${esc(cur.planDep)}</span>` : ''}${x.coupure ? '<span class="tag bad">coupure : vérifie</span>' : ''}</div>` }).join('')}</div>
+    <p class="xs mut" style="margin-top:8px">${pointed ? `${pointed} jour(s) déjà pointé(s) laissé(s) tels quels. ` : ''}${skipped.length ? `${skipped.length} repos ou absence(s) ignoré(s).` : ''}</p>`
+  $('#dlgFoot').innerHTML = `<button type="button" class="btn pri" data-act="icsSave" style="flex:1" ${icsRows.length ? '' : 'disabled'}>Enregistrer ${icsRows.length} service(s) prévu(s)</button><button class="btn" value="cancel">Fermer</button>`
+}
+async function saveIcs() {
+  const b = document.querySelector('[data-act=icsSave]'); if (b) b.disabled = true
+  for (const x of icsRows) { const cur = S.days[x.date] || {}; await store.saveDay(x.date, { ...cur, planArr: x.arr, planDep: x.dep }) }
+  dlg.close(); toast(`${icsRows.length} service(s) prévu(s) ajouté(s)`); icsRows = []
+}
+
 function openRestore() {
   openDialog('Restaurer une sauvegarde', `<label class="f" for="rs-file">Fichier de sauvegarde (.json)<input id="rs-file" type="file" accept=".json,application/json" class="x"></label><p class="sm mut" style="margin-top:8px">Ou colle ici une sauvegarde copiée depuis Réglages. Les journées, semaines, mois et preuves qu'elle contient remplacent ceux des mêmes dates ; le reste ne bouge pas.</p><textarea id="rs-text" class="x zone" rows="10" placeholder="Colle la sauvegarde ici"></textarea><p id="rs-out" class="sm"></p>`,
     '<button type="button" class="btn pri" data-act="rsGo" style="flex:1">Restaurer</button><button class="btn" value="cancel">Fermer</button>')
@@ -1680,6 +1805,9 @@ document.addEventListener('click', (ev) => {
     xlsx: exportXlsx, csv: exportCsv,
     backup: () => copyText(JSON.stringify(store.exportAll()), 'Sauvegarde copiée : colle-la dans une note ou un mail'),
     restore: openRestore, rsGo: doRestore, backupFile: downloadBackup,
+    syncConnect: doSyncConnect, syncNow: () => sync?.now(), syncOff: () => { if (confirm('Déconnecter la synchro sur cet appareil ? Tes données restent ici et sur GitHub.')) { sync?.disconnect(); renderView() } },
+    icsExport: () => exportIcs(false), icsAll: () => exportIcs(true), icsImport: openIcsImport, icsRead: readIcs, icsSave: saveIcs,
+    icsAlert: () => { prefs.icsStart = d.v === 'off' ? null : +d.v; savePrefs(); renderView() }, icsEndT: () => { prefs.icsEnd = !prefs.icsEnd; savePrefs(); renderView() },
   }
   const f = acts[d.act]
   if (f) { if (t.tagName === 'BUTTON' && t.type !== 'submit' && t.getAttribute('value') !== 'cancel') ev.preventDefault(); f() }
@@ -1723,7 +1851,7 @@ function boot(data = {}) {
   if (Array.isArray(data.chat)) ui.chat = data.chat
   ui.route = ROUTES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (ROUTES.includes(data.route) ? data.route : 'apercu')
   recompute(); renderAll()
-  store.start().then(() => { if (data.draft?.date) openDay(data.draft.date, data.draft) })
+  store.start().then(() => { if (data.draft?.date) openDay(data.draft.date, data.draft); if (sync?.on()) sync.now() })
 }
 if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {})
 }
