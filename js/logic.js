@@ -9,7 +9,7 @@ export const PROOF_TYPES = ['Planning', 'Fiche de pointage', 'Capture Skello', '
 export const DEFAULT_PARAMS = {
   taux: 12.31, base: 35, netHS: 0.89, netSal: 0.79,
   r1: 0.10, p1: 39, r2: 0.20, p2: 43, r3: 0.50,
-  repas: 4.35, midiArr: 11, midiDep: 18, soirArr: 18, soirDep: 22, maxRepas: 2,
+  repas: 4.35, repasMode: 'horaires', midiArr: 11, midiDep: 18, soirArr: 18, soirDep: 22, maxRepas: 2,
   pause: 30, deduire: true, pause6h: true,
   nuitDebut: 22, nuitFin: 7,
   maxJour: 11.5, maxSem: 48, maxMoy: 46, repos: 11, maxJours: 6,
@@ -79,8 +79,11 @@ const roundMin = (n) => Math.round(n * 60) / 60
 function mealsFor(arr, depAdj, type, p, pauseMin) {
   const midi = arr <= p.midiArr && depAdj >= p.midiDep
   const soir = arr < p.soirArr && depAdj >= p.soirDep
-  const repas = Math.min(p.maxRepas, (midi ? 1 : 0) + (soir ? 1 : 0))
-  let pause = !p.deduire || type === 'Travail sans pause' ? 0 : repas * p.pause
+  // repas pris pendant le service (sert aussi à la pause)
+  const pris = Math.min(p.maxRepas, (midi ? 1 : 0) + (soir ? 1 : 0))
+  // repas payés : selon les horaires, ou un par service travaillé (comme certaines fiches de paie)
+  const repas = p.repasMode === 'service' && depAdj > arr ? 1 : pris
+  let pause = !p.deduire || type === 'Travail sans pause' ? 0 : pris * p.pause
   // pause légale : 20 min dès 6 h de travail dans la journée, même sans repas (Code du travail L3121-16)
   if (!pause && p.pause6h && type !== 'Travail sans pause' && depAdj - arr >= 6) pause = 20
   // pause réellement prise et notée (feuille de pointage) : elle remplace le calcul
@@ -226,12 +229,17 @@ export function computeAll(days, weeks, months, p, today = todayIso()) {
     const entry = months[key] || {}
     const totalBrut = sum(ws, (w) => w.totalBrut)
     const paye = entry.paye != null && entry.paye !== '' ? Number(entry.paye) : null
+    // mode « comme la fiche » : repas comptés du 1er au dernier jour du mois (les heures sup restent par semaine)
+    let repasM = sum(ws, (w) => w.repas)
+    if (p.repasMode === 'service') { repasM = sum(ws, (w) => w.repasHist || 0); for (const [date, d] of dayMap) if (date.startsWith(key)) repasM += d.repas }
+    const repasBrutM = repasM * p.repas, hsBrutM = sum(ws, (w) => w.brut), ferieM = sum(ws, (w) => w.ferieBrut)
+    const totalBrutM = hsBrutM + repasBrutM + ferieM
     return {
       key, weeks: ws, entry,
       heures: sum(ws, (w) => w.heures), hs: sum(ws, (w) => w.hs), h1: sum(ws, (w) => w.h1), h2: sum(ws, (w) => w.h2), h3: sum(ws, (w) => w.h3),
-      hsBrut: sum(ws, (w) => w.brut), repas: sum(ws, (w) => w.repas), repasBrut: sum(ws, (w) => w.repasBrut),
-      totalBrut, totalNet: sum(ws, (w) => w.totalNet), tips: sum(ws, (w) => w.tips), nuit: sum(ws, (w) => w.nuit),
-      jours: sum(ws, (w) => w.jours), paye, ecart: paye != null ? paye - totalBrut : null,
+      hsBrut: hsBrutM, repas: repasM, repasBrut: repasBrutM,
+      totalBrut: totalBrutM, totalNet: sum(ws, (w) => w.net) + (repasBrutM + ferieM) * p.netSal, tips: sum(ws, (w) => w.tips), nuit: sum(ws, (w) => w.nuit),
+      jours: sum(ws, (w) => w.jours), paye, ecart: paye != null ? paye - totalBrutM : null,
       ferieBrut: sum(ws, (w) => w.ferieBrut), feries: ws.flatMap((w) => w.feries),
       hsFait: sum(ws, (w) => w.brutFait), cptIn: sum(ws, (w) => w.cptIn), cptPaid: sum(ws, (w) => w.cptPaid), cptOut: sum(ws, (w) => w.cptOut),
       cptSolde: ws.length && ws[ws.length - 1].cptSolde != null ? ws[ws.length - 1].cptSolde : null,

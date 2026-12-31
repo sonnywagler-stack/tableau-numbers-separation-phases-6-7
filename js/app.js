@@ -436,6 +436,19 @@ function recapData(key) {
   const fr = C.fiche?.rows?.find((r) => r.key === key && !r.enCours) || null
   return { key, m, fr, cpt: P.cptOn && m.cptSolde != null }
 }
+// repas comptés par la fiche de paie (ligne « 21 repas », sinon montant ÷ prix d'un repas) et jours travaillés du mois civil
+function ficheRepas(m) {
+  const f = m.entry?.fiche; if (!f) return null
+  for (const l of f.lignes || []) { const x = /(\d+)\s*repas/i.exec(l.libelle || ''); if (x) return +x[1] }
+  const v = num(f.repas); return v > 0 && P.repas > 0 && Math.abs(v / P.repas - Math.round(v / P.repas)) < 0.02 ? Math.round(v / P.repas) : null
+}
+const civilDays = (key) => { let n = 0; for (const [date, d] of C.days) if (date.startsWith(key) && d.worked) n++; return n }
+function repasHint(m) {
+  if (P.repasMode === 'service') return ''
+  const n = ficheRepas(m); if (n == null || n === m.repas || n !== civilDays(m.key)) return ''
+  return `<div class="zone" style="margin-top:12px"><p class="sm"><b>Ta fiche compte ${n} repas, un par jour travaillé</b> (tu as travaillé ${n} jours en ${esc(L.monthLabel(m.key).split(' ')[0])}). Aurora en compte ${m.repas}, selon tes horaires.</p>
+    <div class="row" style="margin-top:8px"><button class="btn sm2 pri" data-act="repasMode" data-v="service">Compter comme ma fiche</button><span class="xs mut">Tu peux revenir en arrière dans Réglages → Repas.</span></div></div>`
+}
 function recapPanel() {
   const today = L.todayIso(), key = L.addMonths(today.slice(0, 7), -1), r = recapData(key)
   if (!r || prefs.recapHide?.[key]) return ''
@@ -458,12 +471,12 @@ function recapPanel() {
     <p class="mid" style="margin-top:6px">${esc(fmtHM(m.heures))}<span class="sm mut" style="font-family:var(--body);font-weight:500"> sur ${m.jours} jour(s)</span></p>
     <p class="sm" style="margin-top:4px">Dû en plus du salaire : <b>${esc(fmtEur(m.totalBrut))}</b> brut, ≈ ${esc(fmtEur(m.totalNet))} net</p>
     <div class="kv" style="margin-top:12px">${rows.map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val sm">${esc(v)}</p></div>`).join('')}</div>
-    ${verdict}${rr}
+    ${verdict}${rr}${done ? repasHint(m) : ''}
     <div class="row" style="margin-top:12px">
       ${!done ? `<button class="btn pri" data-act="recapFiche" data-key="${esc(key)}">${icon('doc')}Noter ma fiche de paie</button>` : m.ecart < -0.5 ? `<button class="btn pri" data-act="lettre" data-key="${esc(key)}">${icon('doc')}Lettre de réclamation</button>` : ''}
       <button class="btn" data-act="recapCopy" data-key="${esc(key)}">${icon('copy')}Copier le résumé</button>
     </div>
-    <p class="xs mut" style="margin-top:8px">Une semaine compte dans le mois de son dimanche, comme pour les heures sup.</p>
+    <p class="xs mut" style="margin-top:8px">Une semaine compte dans le mois de son dimanche, comme pour les heures sup${P.repasMode === 'service' ? ' (les repas, eux, vont du 1er au dernier jour du mois)' : ''}.</p>
   </section>`
 }
 function recapText(key) {
@@ -989,6 +1002,9 @@ function vReglages() {
         <div class="grid g2" style="margin-top:8px"><label class="f" for="p-cptDebut">Compte à partir du<span class="in"><input id="p-cptDebut" type="date" value="${esc(P.cptDebut || '')}"></span></label>${field('p-cptSeuil', 'Payé quand le compteur dépasse', show(P.cptSeuil), 'h')}${field('p-cptRecup', 'Retiré par jour de récupération', show(P.cptRecup), 'h', 'placeholder="0"')}</div>
         <div class="chips" role="group" aria-label="Ce qui est payé" style="margin-top:10px">${[['depasse', 'Payer ce qui dépasse le seuil'], ['tout', 'Payer tout le compteur']].map(([v, l]) => `<button type="button" class="chip" data-act="cptMode" data-v="${v}" aria-pressed="${(P.cptMode || 'depasse') === v}">${l}</button>`).join('')}</div>
         <p class="xs mut" style="margin-top:6px">Une semaine compte dans le mois de son dimanche. Mets 0 h par jour de récupération si tes récups ne retirent rien au compteur.</p>` : ''}
+      ${g.t.startsWith('Repas') ? `<p class="label" style="margin-top:14px">Repas payés</p>
+        <div class="chips" role="group" aria-label="Repas payés">${[['horaires', 'Selon les horaires'], ['service', 'Comme ma fiche de paie']].map(([v, l]) => `<button type="button" class="chip" data-act="repasMode" data-v="${v}" aria-pressed="${(P.repasMode || 'horaires') === v}">${l}</button>`).join('')}</div>
+        <p class="xs mut" style="margin-top:6px">${P.repasMode === 'service' ? 'Un repas pour chaque jour travaillé, compté du 1er au dernier jour du mois, comme sur ta fiche de paie. Les horaires ci-dessous servent seulement à la pause.' : 'Un repas compte quand tes horaires couvrent le moment du repas (règles ci-dessous).'}</p>` : ''}
       ${g.t.startsWith('Repas') ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="p-deduire" ${P.deduire ? 'checked' : ''}>Retirer la pause du temps de travail quand un repas est compté</label><label class="check"><input type="checkbox" id="p-pause6h" ${P.pause6h ? 'checked' : ''}>Retirer 20 min de pause dès 6 h de travail, même sans repas (pause légale, comme Skello)</label>` : ''}</div>`).join('')}
     <div class="panel"><h2>Options</h2><p class="sm mut" style="margin-top:6px">Elles restent sur cet appareil.</p>
       <p class="xs mut" style="margin-top:12px"><b>Apparence</b></p>
@@ -1865,6 +1881,7 @@ document.addEventListener('click', (ev) => {
     wk: () => { const to = d.n === '0' ? L.mondayOf(L.todayIso()) : L.addDays(ui.weekOf, 7 * +d.n); ui.wkDir = to < ui.weekOf ? -1 : to > ui.weekOf ? 1 : 0; ui.weekOf = to; go('jours', false); ui.wkDir = 0 },
     calhi: () => { const cal = $('.cal'), on = cal.dataset.hi === d.k; if (on) delete cal.dataset.hi; else cal.dataset.hi = d.k; document.querySelectorAll('.calkey [data-act=calhi]').forEach((b) => b.setAttribute('aria-pressed', String(!on && b.dataset.k === d.k))) },
     cptMode: () => { saveParams({ ...P, cptMode: d.v }) },
+    repasMode: () => { const was = P.repasMode || 'horaires'; if (was === d.v) return; saveParams({ ...P, repasMode: d.v }, true).then(() => toast(d.v === 'service' ? 'Repas comptés comme ta fiche : un par jour travaillé' : 'Repas comptés selon tes horaires', 'Annuler', () => saveParams({ ...P, repasMode: was }, true))) },
     saveRR: async () => {
       const k = d.key, raw = $(`#rr-${k}`)?.value.trim() ?? '', v = raw === '' ? '' : num(raw.replace('−', '-'))
       if (v == null) { toast('Nombre invalide, par exemple -8,88'); return }
