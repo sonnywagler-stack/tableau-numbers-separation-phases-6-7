@@ -21,7 +21,7 @@ const I = {
   left: '<path d="M15 18l-6-6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', bank: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  send: '<path d="M4 12l16-8-6 16-2-7z"/>', meal: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.4-3.5 6.5V13H17"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', warn: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>', doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', bank: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', sync: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
 }
 const icon = (k) => `<svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`
 
@@ -404,6 +404,59 @@ function watchReveals() {
 function tickClock() { const n = new Date(), oc = $('#outroClock'); if (oc) oc.textContent = `Chambéry · ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; const el = $('#clock'); if (el) el.textContent = `${L.DAY_SHORT[(n.getDay() + 6) % 7]} ${String(n.getDate()).padStart(2, '0')}.${String(n.getMonth() + 1).padStart(2, '0')} · ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}` }
 tickClock(); setInterval(tickClock, 15000)
 
+// ---------------------------------------------------------------- résumé du mois qui vient de finir (Aperçu, du 1er au 25, puis tant que la fiche n'est pas notée)
+const shH = (h) => `${h < -0.004 ? '−' : h > 0.004 ? '+' : ''}${fmtHM(Math.abs(h))}`
+function recapData(key) {
+  const m = C.months.find((x) => x.key === key); if (!m || !(m.heures > 0)) return null
+  const fr = C.fiche?.rows?.find((r) => r.key === key && !r.enCours) || null
+  return { key, m, fr, cpt: P.cptOn && m.cptSolde != null }
+}
+function recapPanel() {
+  const today = L.todayIso(), key = L.addMonths(today.slice(0, 7), -1), r = recapData(key)
+  if (!r || prefs.recapHide?.[key]) return ''
+  const { m, fr, cpt } = r, done = m.paye != null
+  if (+today.slice(8) > 25 && done) return ''
+  const rows = [
+    [cpt ? (m.cptPaid > 0 ? `Heures sup · ${fmtHM(m.cptPaid)} payées` : 'Heures sup · au compteur') : `Heures sup · ${fmtEur(m.hsBrut)}`, fmtHM(m.hs)],
+    ...(cpt ? [['Compteur fin de mois', `${fmtHM(m.cptSolde)} / ${fmtN(P.cptSeuil)} h`]] : []),
+    ['Repas', `${m.repas} · ${fmtEur(m.repasBrut)}`],
+    ...(m.ferieBrut > 0 ? [['Jours fériés', fmtEur(m.ferieBrut)]] : []),
+    ...(m.nuit > 0 ? [['Heures de nuit', fmtHM(m.nuit)]] : []),
+    ...(P.ficheOn && fr ? [[fr.fiche != null ? `Repos R · fiche ${shH(fr.fiche)}` : 'Repos R attendu', shH(fr.solde)]] : []),
+  ]
+  const verdict = !done ? `<p class="sm" style="margin-top:12px">Quand ta fiche de paie de ${esc(L.monthLabel(key).split(' ')[0])} arrive, note ce qu'elle te paie en plus du salaire (heures sup, repas, fériés) : Aurora vérifie que tout y est.</p>`
+    : m.ecart >= -0.5 ? `<p class="sm" style="margin-top:12px"><span class="tag ok">Tout est payé</span> La fiche te paie ${esc(fmtEur(m.paye))} en plus du salaire${m.ecart > 0.5 ? `, soit ${esc(fmtEur(m.ecart))} de plus que le calcul d'Aurora` : ', comme prévu'}.</p>`
+    : `<p class="sm" style="margin-top:12px"><span class="tag bad">Il manque ${esc(fmtEur(-m.ecart))}</span> La fiche te paie ${esc(fmtEur(m.paye))} au lieu de ${esc(fmtEur(m.totalBrut))}.</p>`
+  const rr = fr?.fiche != null && Math.abs(fr.diff) >= 0.05 ? `<p class="xs" style="margin-top:6px">Repos R : la fiche dit ${esc(shH(fr.fiche))}, tes heures donnent ${esc(shH(fr.solde))} (écart ${esc(shH(fr.diff))}).</p>` : ''
+  return `<section class="panel" id="recap" style="border-color:var(--cob)"><div class="row between"><p class="label">${icon('cal')} Ton mois en bref</p><button class="btn icon sm2" data-act="recapHide" data-key="${esc(key)}" aria-label="Masquer ce résumé">${icon('x')}</button></div>
+    <h2 style="margin-top:6px;text-transform:capitalize">${esc(L.monthLabel(key))}</h2>
+    <p class="mid" style="margin-top:6px">${esc(fmtHM(m.heures))}<span class="sm mut" style="font-family:var(--body);font-weight:500"> sur ${m.jours} jour(s)</span></p>
+    <p class="sm" style="margin-top:4px">Dû en plus du salaire : <b>${esc(fmtEur(m.totalBrut))}</b> brut, ≈ ${esc(fmtEur(m.totalNet))} net</p>
+    <div class="kv" style="margin-top:12px">${rows.map(([k, v]) => `<div class="zone"><p class="xs mut">${esc(k)}</p><p class="val sm">${esc(v)}</p></div>`).join('')}</div>
+    ${verdict}${rr}
+    <div class="row" style="margin-top:12px">
+      ${!done ? `<button class="btn pri" data-act="recapFiche" data-key="${esc(key)}">${icon('doc')}Noter ma fiche de paie</button>` : m.ecart < -0.5 ? `<button class="btn pri" data-act="lettre" data-key="${esc(key)}">${icon('doc')}Lettre de réclamation</button>` : ''}
+      <button class="btn" data-act="recapCopy" data-key="${esc(key)}">${icon('copy')}Copier le résumé</button>
+    </div>
+    <p class="xs mut" style="margin-top:8px">Une semaine compte dans le mois de son dimanche, comme pour les heures sup.</p>
+  </section>`
+}
+function recapText(key) {
+  const r = recapData(key); if (!r) return ''
+  const { m, fr, cpt } = r
+  return [`Résumé de ${L.monthLabel(key)}`,
+    `Heures : ${fmtHM(m.heures)} sur ${m.jours} jour(s)`,
+    `Heures sup : ${fmtHM(m.hs)}${cpt ? (m.cptPaid > 0 ? ` (${fmtHM(m.cptPaid)} payées)` : ' (au compteur)') : ` (${fmtEur(m.hsBrut)})`}`,
+    ...(cpt ? [`Compteur d'heures sup en fin de mois : ${fmtHM(m.cptSolde)}`] : []),
+    `Repas : ${m.repas} (${fmtEur(m.repasBrut)})`,
+    ...(m.ferieBrut > 0 ? [`Jours fériés : ${fmtEur(m.ferieBrut)}`] : []),
+    ...(m.nuit > 0 ? [`Heures de nuit : ${fmtHM(m.nuit)}`] : []),
+    `Dû en plus du salaire : ${fmtEur(m.totalBrut)} brut`,
+    ...(P.ficheOn && fr ? [`Repos R calculé : ${shH(fr.solde)}${fr.fiche != null ? ` (fiche : ${shH(fr.fiche)})` : ''}`] : []),
+    ...(m.paye != null ? [`Fiche de paie : ${fmtEur(m.paye)} payés${m.ecart < -0.5 ? `, il manque ${fmtEur(-m.ecart)}` : m.ecart > 0.5 ? `, ${fmtEur(m.ecart)} de plus que le calcul` : ', conforme'}`] : []),
+  ].join('\n')
+}
+
 function soloWelcome() {
   if (!standalone() || Object.keys(S.days).length) return ''
   return `<section class="panel" style="border-color:var(--cob)"><h2>Bienvenue sur ta version sans Claude</h2><p class="sm" style="margin-top:6px">Tes données restent dans ce navigateur. Pour retrouver ton suivi, importe la sauvegarde téléchargée depuis la version Claude (Réglages → Télécharger une sauvegarde).</p><div class="row" style="margin-top:12px"><button class="btn pri" data-act="restore">${icon('down')}Importer ma sauvegarde</button><a class="btn" href="#reglages">${icon('sync')}Connecter la synchro iPhone ↔ Mac</a></div><p class="xs mut" style="margin-top:10px">Sur iPhone, l'appli de l'écran d'accueil garde ses données à part de Safari : importe ou connecte la synchro depuis l'appli elle-même.</p></section>`
@@ -421,6 +474,7 @@ function vApercu() {
   const todo = checks()
   return `
   ${soloWelcome()}
+  ${recapPanel()}
   ${stageWeek(w)}
   <section class="hero">
     <div class="grid" style="align-content:start">
@@ -1592,7 +1646,7 @@ function cmdBuild(q) {
     { g: 'Actions', t: 'Pointer maintenant', k: 'P', run: punch },
     { g: 'Actions', t: 'Ajouter une photo (planning, pointage, fiche de paie)', run: openImport, claude: true },
     { g: 'Actions', t: 'Synchroniser le Google Sheet', run: () => syncSheet(true), claude: true },
-    { g: 'Actions', t: 'Saisir le planning prévu de la semaine', run: () => { ui.quick = 'plan'; location.hash = 'jours'; go('jours') } },
+    { g: 'Actions', t: 'Saisir le planning prévu de la semaine', run: () => { ui.quick = 'plan'; gotoRoute('jours') } },
     { g: 'Actions', t: 'Importer un planning (.ics)', run: openIcsImport },
     { g: 'Actions', t: 'Ajouter mes services au Calendrier', run: () => exportIcs(false) },
     ...(sync?.on() ? [{ g: 'Actions', t: 'Synchroniser iPhone ↔ Mac maintenant', run: () => sync.now() }] : []),
@@ -1736,6 +1790,8 @@ function animateIn() {
     requestAnimationFrame(step)
   }
 }
+// change d'onglet sans tout redessiner deux fois
+const gotoRoute = (r) => { if (location.hash === `#${r}`) go(r); else location.hash = r }
 function renderAll() { renderSync(); renderPunch(); if (!dlg.open) renderView(); else dirty = true; updateBadge() }
 // pastille sur l'icône (appli de l'écran d'accueil ou du Dock) : journées pas pointées ou sans départ
 let lastBadge = -1
@@ -1800,8 +1856,11 @@ document.addEventListener('click', (ev) => {
     more: () => openCmd(),
     theme: () => { prefs.theme = d.v; savePrefs(); applyTheme(); for (const b of document.querySelectorAll('[data-act=theme]')) b.setAttribute('aria-pressed', String(b === t)) },
     view: () => { ui.quick = d.v === 'cards' ? false : d.v; go('jours', false) },
-    planNext: () => { ui.weekOf = d.date; ui.quick = 'plan'; location.hash = 'jours'; go('jours') },
-    planSave, planGo: () => { ui.quick = 'plan'; location.hash = 'jours'; go('jours') },
+    planNext: () => { ui.weekOf = d.date; ui.quick = 'plan'; gotoRoute('jours') },
+    recapHide: () => { prefs.recapHide = { ...(prefs.recapHide || {}), [d.key]: true }; savePrefs(); renderView(); toast('Résumé masqué', 'Annuler', () => { delete prefs.recapHide[d.key]; savePrefs(); renderView() }) },
+    recapCopy: () => copyText(recapText(d.key), 'Résumé copié'),
+    recapFiche: () => { gotoRoute('mois'); setTimeout(() => { const el = $(`#mp-${d.key}`); if (!el) return; if (lenis) lenis.scrollTo(el, { offset: -90, duration: 1 }); else el.scrollIntoView(); el.classList.add('flash'); setTimeout(() => $(`#m-${d.key}`)?.focus(), 900) }, 350) },
+    planSave, planGo: () => { ui.quick = 'plan'; gotoRoute('jours') },
     quickSave, quickFill: () => { for (let i = 0; i < 7; i++) { const date = L.addDays(ui.weekOf, i), e = S.days[date] || {}, a = $(`#qa-${date}`), b = $(`#qd-${date}`); if (a && !a.value && e.planArr) a.value = e.planArr; if (b && !b.value && e.planDep) b.value = e.planDep } quickUpdate() },
     releve: () => exportReleve(d.key),
     lettre: () => openLettre(d.key), lettreGo: () => exportLettre(d.key),
